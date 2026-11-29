@@ -1348,10 +1348,13 @@ html, body {
 
 /* Banners on the start postcard and the score card */
 /* Welcome-back postcard: a pie stamp instead of the giveaway's bagel and coffee */
-.promo-stamp.pie { display: none; }
+.promo-stamp.pie, .promo-stamp.turkey { display: none; }
 .promo-stamp.pie svg { background: linear-gradient(#f3c6a5, #e08f6a); }
 .promo-card.welcome .promo-stamp { display: none; }
-.promo-card.welcome .promo-stamp.pie { display: block; }
+.promo-card.welcome .promo-stamp.pie, .promo-card.welcome .promo-stamp.turkey { display: block; }
+/* Turkey stamp tucked behind the pie, like the coffee behind the bagel */
+.promo-stamp.turkey { right: 104px; top: 30px; transform: rotate(-7deg); z-index: 0; }
+.promo-stamp.turkey svg { background: linear-gradient(#e3ecd3, #b9cf9c); }
 .promo-art.welcome { width: 270px; }
 .promo-art .art-leaf { transform-box: fill-box; transform-origin: 50% 50%; animation: art-leaf 5.5s linear infinite both; }
 .promo-art .art-leaf.l2 { animation-duration: 6.5s; animation-delay: -2s; }
@@ -1402,7 +1405,7 @@ html, body {
   .promo-stamp { top: 20px; right: 20px; width: 72px; padding: 6px; }
   .promo-stamp svg { padding: 7px 3px 12px; }
   .promo-stamp-value { font-size: 0.8rem; left: 10px; bottom: 7px; }
-  .promo-stamp.coffee { right: 78px; top: 30px; }
+  .promo-stamp.coffee, .promo-stamp.turkey { right: 78px; top: 30px; }
   .promo-postmark { top: 18px; left: 18px; width: 78px; height: 78px; outline-offset: -6px; }
   .promo-card.win .promo-postmark { width: 88px; height: 88px; }
   .pm-small { font-size: 0.46rem; }

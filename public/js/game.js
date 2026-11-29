@@ -1258,7 +1258,7 @@ function showWelcome(then, { preview = false } = {}) {
   $('promo-title').textContent = 'Welcome back!';
   $('promo-body').innerHTML = `
     ${WELCOME_ART}
-    <p>Hope your Thanksgiving break was full of pie, naps, and people you love.</p>
+    <p>Hope you had a fantastic Thanksgiving break!</p>
     <p>The Hill missed you! Today's five spots are ready whenever you are.</p>
     <p>Hang in there for the last stretch of the semester. You've got this!</p>`;
   els.btnPromo.hidden = false;
