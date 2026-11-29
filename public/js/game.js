@@ -1259,7 +1259,6 @@ function showWelcome(then, { preview = false } = {}) {
   $('promo-body').innerHTML = `
     ${WELCOME_ART}
     <p>Hope you had a fantastic Thanksgiving break!</p>
-    <p>The Hill missed you! Today's five spots are ready whenever you are.</p>
     <p>Hang in there for the last stretch of the semester. You've got this!</p>`;
   els.btnPromo.hidden = false;
   els.btnPromo.textContent = "Let's play";
