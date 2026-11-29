@@ -11,32 +11,30 @@ import { WELCOME } from './config.js';
 export const DECOR_DATE = WELCOME.date;
 
 export const DECOR = {
-  // The Swinging Bench: one on the seat next to the pumpkins, one on the path under the lamp
+  // The Swinging Bench: on the seat next to the pumpkins
   '0f2a2d033a42d948.jpg': [
-    { yaw: 108, pitch: -11, size: 70, hat: true },
-    { yaw: 17, pitch: -15, size: 62, scarf: true, flip: true },
+    { yaw: 108, pitch: -11, size: 95, hat: true },
   ],
   // Liberty Hyde Bailey Conservatory Greenhouse: on both paths, one with a pumpkin
   '6271730adce6743a.jpg': [
-    { yaw: 40, pitch: -21, size: 95, pie: true },
-    { yaw: 47, pitch: -21, size: 50, pumpkin: true },
-    { yaw: -127, pitch: -19, size: 80, scarf: true, flip: true },
+    { yaw: 40, pitch: -21, size: 125, pie: true },
+    { yaw: 49, pitch: -21, size: 65, pumpkin: true },
+    { yaw: -127, pitch: -19, size: 105, scarf: true, flip: true },
   ],
-  // Founders Room, Anabel Taylor Hall: on the round table, and on the piano between the busts
+  // Founders Room, Anabel Taylor Hall: on the piano between the busts
   '576509cf8df133af.jpg': [
-    { yaw: 30, pitch: -10.5, size: 58, pie: true },
-    { yaw: 120, pitch: -0.5, size: 48, hat: true, flip: true },
+    { yaw: 120, pitch: -0.5, size: 64, hat: true, flip: true },
   ],
   // Willard Straight Rock Garden: on the steps, and on the stone wall
   'f569d6cfdbba9270.jpg': [
-    { yaw: 12, pitch: -15, size: 78, scarf: true },
-    { yaw: -92, pitch: -17, size: 72, hat: true, flip: true },
+    { yaw: 12, pitch: -15, size: 105, scarf: true },
+    { yaw: -92, pitch: -17, size: 95, hat: true, flip: true },
   ],
   // Atkinson Hall: a pair strolling up the path, and one on the far path
   'c6c347f0dac8c67d.jpg': [
-    { yaw: 20, pitch: -7, size: 60, hat: true },
-    { yaw: 28, pitch: -6, size: 52, scarf: true, flip: true },
-    { yaw: -167, pitch: -8, size: 62, pie: true },
+    { yaw: 19, pitch: -7, size: 80, hat: true },
+    { yaw: 29, pitch: -6, size: 70, scarf: true, flip: true },
+    { yaw: -167, pitch: -8, size: 82, pie: true },
   ],
 };
 
