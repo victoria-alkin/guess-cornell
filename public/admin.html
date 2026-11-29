@@ -70,6 +70,9 @@
     .device iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: 0 0; }
     .numbers td:first-child { font-weight: 700; color: var(--red); width: 60px; }
     .preview-btns button { margin: 0 4px 6px 0; }
+    .subtabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    button.subtab { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.5); }
+    button.subtab.on { background: #fff; color: var(--dark); }
     .stat { font-size: 28px; font-family: Georgia, serif; color: var(--red); }
     @media (max-width: 700px) { .frames { grid-template-columns: 1fr; } .frames figure:last-child { max-width: 300px; } }
     [hidden] { display: none !important; }
@@ -174,8 +177,12 @@
 
   <!-- Promotions -->
   <section id="tab-promo" hidden>
+    <div class="subtabs">
+      <button class="subtab on" data-sub="giveaway">Bagel giveaway &middot; Nov 18</button>
+      <button class="subtab" data-sub="welcome">Welcome back &middot; <span id="welcome-day-label">Nov 30</span></button>
+    </div>
     <div>
-      <div>
+      <div id="sub-giveaway">
         <div class="card" id="promo-info"></div>
         <div class="card">
           <h2>Preview the screens</h2>
@@ -210,6 +217,18 @@
             <a class="btn ghost" href="/?promoPreview=winner" target="_blank" rel="noopener">Open it full size in a new tab</a>
           </div>
           <p class="muted">To save a picture, open it full size and take a screenshot. For a phone picture, sign in to /admin on your phone first, then open the full-size link there.</p>
+        </div>
+      </div>
+      <div id="sub-welcome" hidden>
+        <div class="card">
+          <h2>Welcome-back postcard <span id="welcome-stage"></span></h2>
+          <p class="muted" id="welcome-when"></p>
+          <p class="muted">Each player sees it once, before the home screen, the first time they open the game that day. After that, a ribbon on the home screen brings it back. On a giveaway day the giveaway shows instead. To change the day or the wording, ask Claude (the day is in public/js/config.js).</p>
+          <div class="row"><a class="btn ghost" href="/?promoPreview=welcome" target="_blank" rel="noopener">Open it full size in a new tab</a></div>
+          <div class="frames">
+            <figure><figcaption>Laptop</figcaption><div class="device" data-w="1280" data-h="800"><iframe id="welcome-desktop" title="Laptop preview"></iframe></div></figure>
+            <figure><figcaption>Phone</figcaption><div class="device phone" data-w="390" data-h="844"><iframe id="welcome-phone" title="Phone preview"></iframe></div></figure>
+          </div>
         </div>
       </div>
     </div>
@@ -358,6 +377,31 @@ window.addEventListener('resize', fitFrames);
 document.querySelectorAll('[data-preview]').forEach((b) => { b.onclick = () => showPreview(b.dataset.preview); });
 $('preview-n').onkeydown = (e) => { if (e.key === 'Enter') showPreview('result'); };
 $('promo-refresh').onclick = () => loadPromo();
+
+// Promotions sub-tabs: one page per promotion.
+document.querySelectorAll('[data-sub]').forEach((b) => { b.onclick = () => switchSub(b.dataset.sub); });
+function switchSub(name) {
+  document.querySelectorAll('[data-sub]').forEach((b) => b.classList.toggle('on', b.dataset.sub === name));
+  $('sub-giveaway').hidden = name !== 'giveaway';
+  $('sub-welcome').hidden = name !== 'welcome';
+  if (name === 'welcome') renderWelcome();
+  fitFrames();
+}
+
+// The welcome-back postcard (its day is in public/js/config.js).
+async function renderWelcome() {
+  const { WELCOME } = await import('/js/config.js');
+  const today = promoData?.today;
+  const tag = !today ? '' : today === WELCOME.date ? '<span class="tag out">live today</span>'
+    : today > WELCOME.date ? '<span class="tag">finished</span>' : '<span class="tag">upcoming</span>';
+  $('welcome-stage').innerHTML = tag;
+  const next = new Date(`${WELCOME.date}T12:00:00Z`); next.setUTCDate(next.getUTCDate() + 1);
+  const day = (d) => d.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'UTC' });
+  $('welcome-when').textContent = `Shows from midnight starting ${day(new Date(`${WELCOME.date}T12:00:00Z`))} until midnight starting ${day(next)} (Ithaca time).`;
+  $('welcome-day-label').textContent = new Date(`${WELCOME.date}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  if (!$('welcome-phone').src) { $('welcome-desktop').src = '/?promoPreview=welcome'; $('welcome-phone').src = '/?promoPreview=welcome'; }
+  fitFrames();
+}
 $('promo-live').onclick = async (e) => {
   const cell = e.target.closest('[data-copy]');
   if (!cell) return;

@@ -1,4 +1,4 @@
-import { CONFIG } from './config.js';
+import { CONFIG, WELCOME } from './config.js';
 import { formatDistance, formatPoints } from './scoring.js';
 import { createMap, pinIcon, resetView } from './map.js';
 import { panoUrlFor, checkImageHost, switchToProxy, loadPano } from './locations.js';
@@ -10,6 +10,7 @@ const els = {
   btnStart: $('btn-start'),
   btnPromo: $('btn-promo'),
   promoRibbon: $('promo-ribbon'),
+  welcomeRibbon: $('welcome-ribbon'),
   summaryPromo: $('summary-promo'),
   startError: $('start-error'),
   playerName: $('player-name'),
@@ -149,6 +150,7 @@ function init() {
   const closePromo = () => { const then = promoThen; promoThen = null; then?.(); };
   els.btnPromo.addEventListener('click', closePromo);
   els.promoRibbon.addEventListener('click', () => showPromo(state.promo.stage, goHome, 'Continue'));
+  els.welcomeRibbon.addEventListener('click', () => showWelcome(goHome));
   els.summaryPromo.addEventListener('click', () => showPromo('result', showSummary, 'See your score'));
 
   setInterval(updateCountdowns, 30_000);
@@ -195,6 +197,8 @@ async function loadDaily() {
   // A giveaway announced or running: show it first, then the usual home screen.
   // (Not on giveaway day for players who've already finished: they have their result.)
   if (state.promo && !(state.promo.stage === 'live' && d.finished)) showPromo(state.promo.stage, goHome, 'Continue');
+  // Otherwise, right after a break: the welcome-back postcard, once per browser.
+  else if (welcomeOn(d.date) && !welcomeSeen()) showWelcome(goHome);
 }
 
 const fromServer = (r) => ({
@@ -207,6 +211,7 @@ function renderStart() {
   els.btnStart.disabled = false;
   els.playedToday.hidden = !d.finished;
   els.promoRibbon.hidden = !state.promo;
+  els.welcomeRibbon.hidden = Boolean(state.promo) || !welcomeOn(d.date);
   if (state.promo) {
     els.promoRibbon.innerHTML = state.promo.stage === 'live'
       ? '&#129391; <strong>Giveaway today!</strong> Finish the puzzle to see if you won. Details &rarr;'
@@ -1067,6 +1072,7 @@ function showPromo(kind, then, buttonLabel) {
   const r = state.promoResult;
   const won = kind === 'result' && Boolean(r?.won);
   const card = $('promo-card');
+  card.classList.remove('welcome');
   card.classList.toggle('win', won);
   // Restart the entrance animations each time.
   card.style.animation = 'none'; void card.offsetWidth; card.style.animation = '';
@@ -1147,6 +1153,7 @@ function showPromo(kind, then, buttonLabel) {
 async function previewPromo(kind) {
   const params = new URLSearchParams(location.search);
   $('promo-preview-tag').hidden = kind === 'winner';
+  if (kind === 'welcome') return showWelcome(null, { preview: true }); // nothing secret: no sign-in needed
   try {
     const res = await fetch(`/api/admin?view=promoPreview&stage=${encodeURIComponent(kind)}&n=${encodeURIComponent(params.get('n') || '')}`);
     const data = await res.json();
@@ -1158,6 +1165,110 @@ async function previewPromo(kind) {
   } catch (err) {
     showStartError(`Preview unavailable: ${err.message} Sign in at /admin first.`);
   }
+}
+
+// ---------- Welcome back (after Thanksgiving break) ----------
+// On WELCOME.date (config.js), midnight to midnight in Ithaca, players see this postcard
+// once (before the home screen), and the home screen has a ribbon to see it again.
+// Preview: /?promoPreview=welcome (admin page: Promotions > Welcome back).
+const WELCOME_KEY = `gc-welcome-${WELCOME.id}`;
+const welcomeOn = (date) => date === WELCOME.date;
+function welcomeSeen() {
+  try { return localStorage.getItem(WELCOME_KEY) === '1'; } catch { return false; }
+}
+
+const WELCOME_LEAVES = [[20, 8, '#d9822b', 'l1'], [70, -4, '#b31b1b', 'l2'], [120, 2, '#e5b04a', 'l3'],
+  [178, -6, '#d9822b', 'l4'], [212, 10, '#b31b1b', 'l5'], [246, 0, '#e5b04a', 'l6']]
+  .map(([x, y, c, k]) => `<g transform="translate(${x} ${y})"><path class="art-leaf ${k}" d="M0 -7 Q7 -2 0 7 Q-7 -2 0 -7Z M0 -7 V9" fill="${c}" stroke="#7a4a22" stroke-width=".8"/></g>`)
+  .join('');
+
+// A bear in a beanie, back on campus with a suitcase and a pie, under falling leaves.
+const WELCOME_ART = `
+    <div class="promo-art welcome" role="img" aria-label="A bear in a red beanie and sweater arriving back on campus with a suitcase and a pie, with McGraw Tower behind and leaves falling">
+      <svg viewBox="0 0 260 210">
+        <path d="M0 172 Q60 150 120 162 T260 156 V210 H0Z" fill="#d8b878" opacity=".75"/>
+        <rect x="34" y="96" width="22" height="70" fill="#8a6a4f"/>
+        <rect x="31" y="92" width="28" height="6" fill="#6e523c"/>
+        <polygon points="31,92 45,64 59,92" fill="#b31b1b"/>
+        <circle cx="45" cy="110" r="6" fill="#fbf3e2" stroke="#3b2a1e" stroke-width="1"/>
+        <path d="M45 110 V106.5 M45 110 H48" stroke="#3b2a1e" stroke-width="1"/>
+        <rect x="41" y="124" width="8" height="12" rx="4" fill="#3b2a1e" opacity=".5"/>
+        <rect x="226" y="128" width="7" height="38" fill="#6e523c"/>
+        <circle cx="229" cy="116" r="20" fill="#d9822b"/>
+        <circle cx="216" cy="126" r="13" fill="#b31b1b" opacity=".9"/>
+        <circle cx="242" cy="124" r="13" fill="#e5b04a"/>
+        ${WELCOME_LEAVES}
+        <path d="M0 196 Q130 182 260 196 V210 H0Z" fill="#7d9a64"/>
+        <ellipse cx="140" cy="202" rx="70" ry="5" fill="#4a3426" opacity=".18"/>
+        <rect x="172" y="164" width="46" height="34" rx="5" fill="#6d8fae" stroke="#4a3426" stroke-width="2"/>
+        <path d="M186 164 V158 H204 V164" fill="none" stroke="#4a3426" stroke-width="3"/>
+        <g transform="rotate(-6 189 176)">
+          <rect x="178" y="172" width="22" height="9" rx="2" fill="#f2d39b"/>
+          <text x="189" y="179" text-anchor="middle" font-family="Special Elite, Courier New, monospace" font-size="6.5" fill="#4a3426">ITHACA</text>
+        </g>
+        <circle cx="208" cy="187" r="6" fill="#b31b1b"/>
+        <text x="208" y="190" text-anchor="middle" font-family="Abril Fatface, Georgia, serif" font-size="8" fill="#fffaf0">C</text>
+        <circle cx="180" cy="200" r="3.5" fill="#3b2a1e"/><circle cx="210" cy="200" r="3.5" fill="#3b2a1e"/>
+        <ellipse cx="117" cy="197" rx="11" ry="6" fill="#8a5a3c"/>
+        <ellipse cx="143" cy="197" rx="11" ry="6" fill="#8a5a3c"/>
+        <path d="M96 192 V150 Q96 118 130 114 Q164 118 164 150 V192 Z" fill="#b31b1b"/>
+        <text x="128" y="184" text-anchor="middle" font-family="Abril Fatface, Georgia, serif" font-size="28" fill="#f6ecd6">C</text>
+        <path d="M158 134 Q178 144 190 156" fill="none" stroke="#b31b1b" stroke-width="16" stroke-linecap="round"/>
+        <circle cx="194" cy="158" r="9" fill="#9a6544"/>
+        <path d="M102 118 Q130 134 158 118 L160 128 Q130 144 100 128 Z" fill="#fffaf0"/>
+        <path d="M112 124 l3 10 M124 128 l1 10 M136 128 l-1 10 M148 124 l-3 10" stroke="#b31b1b" stroke-width="3"/>
+        <path d="M146 130 L156 150 L147 154 L139 133 Z" fill="#fffaf0"/>
+        <path d="M143 140 l8 -3 M147 147 l8 -3" stroke="#b31b1b" stroke-width="3"/>
+        <g class="art-pie">
+          <path d="M102 140 Q82 136 76 120" fill="none" stroke="#b31b1b" stroke-width="16" stroke-linecap="round"/>
+          <circle cx="75" cy="116" r="9" fill="#9a6544"/>
+          <ellipse cx="75" cy="106" rx="25" ry="8" fill="#8a5a2b"/>
+          <ellipse cx="75" cy="103" rx="25" ry="7.5" fill="#d39a55"/>
+          <ellipse cx="75" cy="102" rx="20" ry="5.5" fill="#e0892f"/>
+          <g fill="#fffaf0"><circle cx="75" cy="99" r="4.5"/><circle cx="71" cy="101" r="3"/><circle cx="79" cy="101" r="3"/></g>
+          <g class="art-steam" fill="none" stroke="#c9b48f" stroke-width="2.2" stroke-linecap="round">
+            <path d="M68 90 q-4 -5 0 -10 t0 -10"/><path d="M82 90 q-4 -5 0 -10 t0 -10"/>
+          </g>
+        </g>
+        <circle cx="99" cy="64" r="10" fill="#8a5a3c"/>
+        <circle cx="161" cy="64" r="10" fill="#8a5a3c"/>
+        <circle cx="130" cy="82" r="34" fill="#9a6544"/>
+        <path d="M97 70 Q98 38 130 38 Q162 38 163 70 Z" fill="#b31b1b"/>
+        <path d="M108 66 V48 M119 66 V42 M130 66 V40 M141 66 V42 M152 66 V48" stroke="#8c1515" stroke-width="2" opacity=".6"/>
+        <rect x="95" y="62" width="70" height="11" rx="5.5" fill="#fffaf0"/>
+        <circle cx="130" cy="35" r="8" fill="#fffaf0"/>
+        <ellipse cx="130" cy="95" rx="15" ry="11" fill="#e3c3a0"/>
+        <ellipse cx="130" cy="89" rx="6" ry="4.2" fill="#3b2a1e"/>
+        <path d="M123 97 Q130 103 137 97" fill="none" stroke="#3b2a1e" stroke-width="2.2" stroke-linecap="round"/>
+        <circle cx="117" cy="81" r="4" fill="#3b2a1e"/><circle cx="143" cy="81" r="4" fill="#3b2a1e"/>
+        <circle cx="118.3" cy="79.7" r="1.3" fill="#fff"/><circle cx="144.3" cy="79.7" r="1.3" fill="#fff"/>
+        <circle cx="109" cy="92" r="5" fill="#e88a7a" opacity=".45"/><circle cx="151" cy="92" r="5" fill="#e88a7a" opacity=".45"/>
+      </svg>
+    </div>`;
+
+/** The welcome-back postcard. `then` runs when the button is pressed. */
+function showWelcome(then, { preview = false } = {}) {
+  const card = $('promo-card');
+  card.classList.remove('win');
+  card.classList.add('welcome');
+  card.style.animation = 'none'; void card.offsetWidth; card.style.animation = '';
+  $('promo-pm-word').textContent = 'Welcome';
+  $('promo-pm-date').textContent = new Date(`${WELCOME.date}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  $('promo-kicker').innerHTML = '&#10022; Back on the Hill &#10022;';
+  $('promo-title').textContent = 'Welcome back!';
+  $('promo-body').innerHTML = `
+    ${WELCOME_ART}
+    <p>Hope your Thanksgiving break was full of pie, naps, and people you love.</p>
+    <p>The Hill missed you! Today's five spots are ready whenever you are.</p>
+    <p>Hang in there for the last stretch of the semester. You've got this!</p>`;
+  els.btnPromo.hidden = false;
+  els.btnPromo.textContent = "Let's play";
+  promoThen = then;
+  showScreen('promo');
+  $('screen-promo').scrollTop = 0;
+  if (preview) return;
+  try { localStorage.setItem(WELCOME_KEY, '1'); } catch { /* ignore */ }
+  track('welcome_view');
 }
 
 // ---------- Leaderboard ----------

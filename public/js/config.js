@@ -7,6 +7,11 @@ const R2_PUBLIC_URL = 'https://pub-11a8582e4e344fa49517a8b4184409b8.r2.dev/';
 const isLocal =
   typeof location !== 'undefined' && ['localhost', '127.0.0.1'].includes(location.hostname);
 
+// The welcome-back postcard: shown on this puzzle day only, midnight to midnight in Ithaca
+// (once per browser, then from a ribbon on the home screen). Change `id` for a new one,
+// so players who saw the last one see it again.
+export const WELCOME = { id: 'thanksgiving-2026', date: '2026-11-30' };
+
 export const CONFIG = {
   // Seconds per round. (Rounds per day and the answers live on the server: api/_lib/daily.js.)
   roundTimeSeconds: 60,

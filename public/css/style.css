@@ -1347,6 +1347,34 @@ html, body {
 .promo-card .btn { margin-top: 0.6em; }
 
 /* Banners on the start postcard and the score card */
+/* Welcome-back postcard: a pie stamp instead of the giveaway's bagel and coffee */
+.promo-stamp.pie { display: none; }
+.promo-stamp.pie svg { background: linear-gradient(#f3c6a5, #e08f6a); }
+.promo-card.welcome .promo-stamp { display: none; }
+.promo-card.welcome .promo-stamp.pie { display: block; }
+.promo-art.welcome { width: 270px; }
+.promo-art .art-leaf { transform-box: fill-box; transform-origin: 50% 50%; animation: art-leaf 5.5s linear infinite both; }
+.promo-art .art-leaf.l2 { animation-duration: 6.5s; animation-delay: -2s; }
+.promo-art .art-leaf.l3 { animation-duration: 5s; animation-delay: -3.5s; }
+.promo-art .art-leaf.l4 { animation-duration: 7s; animation-delay: -1s; }
+.promo-art .art-leaf.l5 { animation-duration: 6s; animation-delay: -4.5s; }
+.promo-art .art-leaf.l6 { animation-duration: 5.8s; animation-delay: -2.8s; }
+@keyframes art-leaf {
+  0% { opacity: 0; transform: translate(0, -10px) rotate(0deg); }
+  10% { opacity: 1; }
+  50% { transform: translate(12px, 80px) rotate(160deg); }
+  85% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-6px, 175px) rotate(320deg); }
+}
+.promo-art .art-pie { transform-box: view-box; transform-origin: 102px 140px; animation: art-pie 1.8s 0.8s ease-in-out infinite alternate; }
+@keyframes art-pie { to { transform: rotate(-5deg); } }
+.promo-art .art-steam { animation: art-steam 1.6s ease-in-out infinite alternate; }
+@keyframes art-steam { from { opacity: 0.25; transform: translateY(3px); } to { opacity: 0.9; transform: translateY(-2px); } }
+@media (prefers-reduced-motion: reduce) {
+  .promo-art .art-leaf, .promo-art .art-pie, .promo-art .art-steam { animation: none; }
+}
+@media (max-width: 600px) { .promo-art.welcome { width: 230px; } }
+
 .promo-ribbon,
 .summary-promo {
   display: block;
