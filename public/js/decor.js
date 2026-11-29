@@ -15,11 +15,10 @@ export const DECOR = {
   '0f2a2d033a42d948.jpg': [
     { yaw: 108, pitch: -11, size: 95, hat: true },
   ],
-  // Liberty Hyde Bailey Conservatory Greenhouse: on both paths, one with a pumpkin
+  // Liberty Hyde Bailey Conservatory Greenhouse: on the path by the door, with a pumpkin
   '6271730adce6743a.jpg': [
-    { yaw: 40, pitch: -21, size: 125, pie: true },
-    { yaw: 49, pitch: -21, size: 65, pumpkin: true },
     { yaw: -127, pitch: -19, size: 105, scarf: true, flip: true },
+    { yaw: -135, pitch: -20, size: 65, pumpkin: true },
   ],
   // Founders Room, Anabel Taylor Hall: on the piano between the busts
   '576509cf8df133af.jpg': [
