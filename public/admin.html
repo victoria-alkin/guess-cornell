@@ -52,7 +52,7 @@
     .picked li .name { flex: 1; }
     .summary { margin: 10px 0; font-size: 14px; display: flex; flex-wrap: wrap; gap: 6px 14px; }
     .viewer { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; margin-top: 12px; }
-    #pano { height: 420px; border-radius: 8px; overflow: hidden; background: #222; }
+    #pano, #turkey-pano { height: 420px; border-radius: 8px; overflow: hidden; background: #222; }
     #pmap { height: 230px; border-radius: 8px; }
     .fact { font-size: 14px; margin-top: 8px; white-space: pre-line; }
     .used-recent td { color: var(--muted); }
@@ -225,10 +225,16 @@
           <p class="muted" id="welcome-when"></p>
           <p class="muted">Each player sees it once, before the home screen, the first time they open the game that day. After that, a ribbon on the home screen brings it back. On a giveaway day the giveaway shows instead. To change the day or the wording, ask Claude (the day is in public/js/config.js).</p>
           <div class="row"><a class="btn ghost" href="/?promoPreview=welcome" target="_blank" rel="noopener">Open it full size in a new tab</a></div>
-          <div class="frames">
+          <div class="frames" id="welcome-frames">
             <figure><figcaption>Laptop</figcaption><div class="device" data-w="1280" data-h="800"><iframe id="welcome-desktop" title="Laptop preview"></iframe></div></figure>
             <figure><figcaption>Phone</figcaption><div class="device phone" data-w="390" data-h="844"><iframe id="welcome-phone" title="Phone preview"></iframe></div></figure>
           </div>
+        </div>
+        <div class="card">
+          <h2>Turkey photos <span class="tag">Nov 30 only</span></h2>
+          <p class="muted">Cartoon turkeys drawn into these photos on <span id="turkey-day">the welcome-back day</span> only. If the photos come up on another day they're plain. Set these five as that day's puzzle in Daily puzzles, or the turkeys won't be seen. Drag to look around; the turkeys don't block dragging.</p>
+          <div class="row" id="turkey-tabs" style="margin-bottom:10px"></div>
+          <div id="turkey-pano"></div>
         </div>
       </div>
     </div>
@@ -401,7 +407,32 @@ async function renderWelcome() {
   $('welcome-day-label').textContent = new Date(`${WELCOME.date}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
   if (!$('welcome-phone').src) { $('welcome-desktop').src = '/?promoPreview=welcome'; $('welcome-phone').src = '/?promoPreview=welcome'; }
   fitFrames();
+  $('turkey-day').textContent = new Date(`${WELCOME.date}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'UTC' });
+  if (!turkeyViewer) showTurkeys(0);
 }
+
+// The turkey photos, in their own 360° viewer.
+let turkeyViewer = null;
+async function showTurkeys(i) {
+  const decor = await decorReady;
+  const images = Object.keys(decor.DECOR);
+  if (!P) P = await api('GET', null, '?view=puzzles');
+  const nameOf = (img) => P.spots.find((s) => s.image === img)?.name || img;
+  $('turkey-tabs').innerHTML = images.map((img, j) =>
+    `<button class="ghost small" data-turkey="${j}" style="${j === i ? 'background:var(--red);color:#fff;border-color:var(--red)' : ''}">${esc(nameOf(img))}</button>`).join('');
+  if (turkeyViewer) turkeyViewer.destroy();
+  const first = decor.DECOR[images[i]][0];
+  turkeyViewer = pannellum.viewer('turkey-pano', {
+    type: 'equirectangular', panorama: `/photos/${images[i]}`, autoLoad: true, showZoomCtrl: false, hfov: 100,
+    yaw: first.yaw, pitch: Math.max(-20, first.pitch + 8), hotSpots: decor.decorHotSpots(images[i], decor.DECOR_DATE),
+  });
+}
+$('turkey-tabs').onclick = (e) => {
+  const b = e.target.closest('button[data-turkey]');
+  if (b) showTurkeys(Number(b.dataset.turkey));
+};
+const decorReady = import('/js/decor.js').then((m) => { m.addDecorStyles(); return m; });
+let decorMod = null; decorReady.then((m) => { decorMod = m; });
 $('promo-live').onclick = async (e) => {
   const cell = e.target.closest('[data-copy]');
   if (!cell) return;
@@ -693,6 +724,7 @@ function openPreview(i) {
   viewer = pannellum.viewer('pano', {
     type: 'equirectangular', panorama: `/photos/${s.image}`, autoLoad: true, showZoomCtrl: false, hfov: 100,
     yaw: s.startYaw ?? (r ? r[0] + Math.random() * (r[1] - r[0]) : 0),
+    hotSpots: decorMod ? decorMod.decorHotSpots(s.image, editing.date) : [], // turkeys, on that day only
   });
   if (!pmap) {
     pmap = L.map('pmap').setView([s.lat, s.lng], 16);

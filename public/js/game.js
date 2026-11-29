@@ -2,6 +2,7 @@ import { CONFIG, WELCOME } from './config.js';
 import { formatDistance, formatPoints } from './scoring.js';
 import { createMap, pinIcon, resetView } from './map.js';
 import { panoUrlFor, checkImageHost, switchToProxy, loadPano } from './locations.js';
+import { addDecorStyles, decorHotSpots } from './decor.js';
 import { getDaily, sendGuess, getLeaderboard, updateName, savedName, saveName } from './api.js';
 
 const $ = (id) => document.getElementById(id);
@@ -106,6 +107,7 @@ const currentName = () => els.playerName.value.trim();
 // ---------- Setup ----------
 
 function init() {
+  addDecorStyles();
   // Any drag on the photo means they've found out it moves.
   $('pano').addEventListener('pointerdown', () => { hasLooked = true; hideLookHint(); }, true);
 
@@ -398,6 +400,7 @@ async function showPano(round, token, randomYaw, isRetry) {
     maxHfov: 120,
     showFullscreenCtrl: false,
     compass: false,
+    hotSpots: decorHotSpots(round.image, state.daily?.date), // turkeys on the welcome-back day only
   });
   state.viewer = viewer;
 
