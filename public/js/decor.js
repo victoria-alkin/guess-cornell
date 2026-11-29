@@ -29,11 +29,10 @@ export const DECOR = {
     { yaw: 12, pitch: -15, size: 105, scarf: true },
     { yaw: -92, pitch: -17, size: 95, hat: true, flip: true },
   ],
-  // Atkinson Hall: a pair strolling up the path, and one on the far path
-  'c6c347f0dac8c67d.jpg': [
-    { yaw: 19, pitch: -7, size: 80, hat: true },
-    { yaw: 29, pitch: -6, size: 70, scarf: true, flip: true },
-    { yaw: -167, pitch: -8, size: 82, pie: true },
+  // Snee Hall: visiting its ancestors, in front of the mastodon skeleton's case
+  // (in view as soon as the round opens: the photo starts facing -160)
+  '4deb1cb775fe0c71.jpg': [
+    { yaw: 172, pitch: -22, size: 110, hat: true, flip: true },
   ],
 };
 
