@@ -792,5 +792,15 @@
     ],
     "difficulty": 8,
     "indoor": true
+  },
+  {
+    "id": "d2b84d4f6f0f53c9",
+    "name": "Cook Dining Hall",
+    "lat": 42.4489037,
+    "lng": -76.4895504,
+    "image": "d2b84d4f6f0f53c9.jpg",
+    "funFact": "Opened in August 2004, Alice Cook House was the very first of the five residential colleges built in Cornell's West Campus House System.",
+    "difficulty": 5,
+    "indoor": true
   }
 ]
