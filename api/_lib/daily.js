@@ -208,6 +208,7 @@ const NAMED_BUILDINGS = {
   'a.d. white': ['a.d. white'], // the house, its rooms, the path outside and the gardens
   ives: ['ives hall', 'thomas p. golden'], // Ives Hall, its courtyard, the path outside and the Golden Courtyard
   'baker laboratory': ['baker laboratory'], // the lecture halls, outside and the path outside
+  clark: ['clark hall', 'clark atrium'], // the Bethe rooms and the atrium
 };
 
 export function buildingKey(l) {

@@ -748,5 +748,45 @@
     "funFact": "As Cornell's very first campus building, Morrill Hall went up under the close eye of founder Ezra Cornell, who frequently visited the construction site to inspect the masons' work. When he noticed uneven mortar joints or poorly laid blocks of local Ithaca bluestone, he famously made the builders tear down entire sections and start over.",
     "difficulty": 5,
     "indoor": true
+  },
+  {
+    "id": "fec966449e0fb7a7",
+    "name": "Bethe Auditorium (Room 700) - Clark Hall",
+    "lat": 42.4498466,
+    "lng": -76.480988,
+    "image": "fec966449e0fb7a7.jpg",
+    "funFact": "Hans Bethe joined Cornell in 1935 and remained active on the faculty until his death in 2005. During his career, he won the 1967 Nobel Prize for discovering how nuclear reactions power the sun and stars, led the Manhattan Project's Theoretical Division, and later championed nuclear arms control.",
+    "difficulty": 7,
+    "indoor": true
+  },
+  {
+    "id": "a7eba6519bf30583",
+    "name": "The Clark Atrium",
+    "lat": 42.4498211,
+    "lng": -76.4814058,
+    "image": "a7eba6519bf30583.jpg",
+    "funFact": "Before PSB was built in 2010, the space was an open-air courtyard separating Clark Hall, Baker Laboratory, and Rockefeller Hall. Architects enclosed that gap in a giant glass box so students and researchers wouldn't have to brave Ithaca winters just to walk between buildings.",
+    "difficulty": 4,
+    "indoor": true
+  },
+  {
+    "id": "6a3fde1d590298cd",
+    "name": "White Hall 112",
+    "lat": 42.4502492,
+    "lng": -76.4854603,
+    "image": "6a3fde1d590298cd.jpg",
+    "funFact": "When Cornell opened in 1868, the building didn't have a namesake, it was simply called \"North University\" (while Morrill Hall was \"South University\") until 1883.",
+    "difficulty": 7,
+    "indoor": true
+  },
+  {
+    "id": "bf2d3676e63d9a50",
+    "name": "Bethe Seminar Room - Clark Hall",
+    "lat": 42.4498466,
+    "lng": -76.480988,
+    "image": "bf2d3676e63d9a50.jpg",
+    "funFact": "When the building was dedicated in 1965, students were so appalled by its boxy, concrete-panel design that they protested its opening by dropping a giant banner reading \"MEDIOCRE\" right behind the university president during his opening speech.",
+    "difficulty": 8,
+    "indoor": true
   }
 ]
