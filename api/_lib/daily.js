@@ -65,17 +65,40 @@ export function nextResetAt(now = Date.now()) {
 }
 
 // ---------- Locations ----------
+// Spots come from two places: data/locations.json (built from the spreadsheet)
+// and spots added on /admin, which live in Redis so they go live without a
+// redeploy and are never touched by rebuilding from the spreadsheet.
 
-let cache = null;
+export const ADDED_SPOTS_KEY = 'spots:added'; // hash: id -> JSON spot
 
-/** All locations, including answers. Server-only: never send this to browsers. */
-export function allLocations() {
-  if (!cache) {
+let fileCache = null;
+
+function fileLocations() {
+  if (!fileCache) {
     const file = path.join(process.cwd(), 'data', 'locations.json');
     const list = JSON.parse(readFileSync(file, 'utf8'));
-    cache = list.filter((l) => l && l.id && Number.isFinite(l.lat) && Number.isFinite(l.lng));
+    fileCache = list.filter(isUsable);
   }
-  return cache;
+  return fileCache;
+}
+
+const isUsable = (l) => l && l.id && Number.isFinite(l.lat) && Number.isFinite(l.lng);
+
+/** Spots added on /admin, oldest first. */
+export async function addedLocations() {
+  const flat = (await redis('HGETALL', ADDED_SPOTS_KEY)) || [];
+  const out = [];
+  for (let i = 0; i < flat.length; i += 2) {
+    try { out.push(JSON.parse(flat[i + 1])); } catch { /* skip a damaged entry */ }
+  }
+  return out.filter(isUsable).sort((a, b) => (a.addedAt || '').localeCompare(b.addedAt || ''));
+}
+
+/** All locations, including answers. Server-only: never send this to browsers. */
+export async function allLocations() {
+  const file = fileLocations();
+  const ids = new Set(file.map((l) => l.id));
+  return [...file, ...(await addedLocations()).filter((l) => !ids.has(l.id))];
 }
 
 function hashString(s) {
@@ -113,7 +136,7 @@ export async function dailyIds(date) {
   const stored = await redis('GET', key);
   if (stored) return JSON.parse(stored);
 
-  const all = allLocations();
+  const all = await allLocations();
   // Skip spots from recent days: a whole week if there are enough locations,
   // otherwise as many days back as still leaves room to mix.
   const pastDays = [];
@@ -241,8 +264,11 @@ function orderRounds(pick, rand) {
 }
 
 export async function dailyLocations(date) {
-  const byId = new Map(allLocations().map((l) => [l.id, l]));
-  return (await dailyIds(date)).map((id) => byId.get(id)).filter(Boolean);
+  const ids = await dailyIds(date);
+  let list = fileLocations();
+  if (!ids.every((id) => list.some((l) => l.id === id))) list = await allLocations(); // has an added spot
+  const byId = new Map(list.map((l) => [l.id, l]));
+  return ids.map((id) => byId.get(id)).filter(Boolean);
 }
 
 // ---------- Player progress ----------

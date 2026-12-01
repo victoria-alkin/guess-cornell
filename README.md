@@ -61,6 +61,14 @@ npm run upload            # sends new photos to Cloudflare R2 (run `npx wrangler
 
 The build step resizes each photo to 5000 px wide (JPEG quality 80) and strips camera and GPS metadata. It names each file after a hash of its contents (e.g. `33df99c2119c3cde.jpg`), so filenames don't give away the answer. During local development, photos load from `panos/`. The live site loads them from R2, set by `R2_PUBLIC_URL` in `public/js/config.js`.
 
+### Adding spots on /admin
+
+The **Add spots** tab on `/admin` adds a spot without the spreadsheet. You pick the photo, name, fun fact, difficulty, indoor/outdoor, the pin on a map and the start direction. The browser shrinks the photo the same way the build step does (5000 px wide, JPEG quality 80, metadata stripped), and the server stores it in R2 under a content-hash name.
+
+These spots are saved in Redis (`spots:added`), not in `data/locations.json`. The server merges the two lists, so new spots go live right away without a redeploy, and rebuilding from the spreadsheet never touches them. The tab can also edit and delete them, and download a JSON backup. A spot can't be deleted while it's in yesterday's, today's or a future day's puzzle.
+
+Uploading needs an R2 API token (Object Read & Write on the bucket) in Vercel's environment variables: `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, and optionally `R2_BUCKET` (default `guess-cornell-photos`). When you run locally without these, uploads go to `panos/admin/` instead.
+
 ## Tuning
 
 Most settings are in `public/js/config.js`:

@@ -75,6 +75,19 @@
     button.subtab.on { background: #fff; color: var(--dark); }
     .stat { font-size: 28px; font-family: Georgia, serif; color: var(--red); }
     @media (max-width: 700px) { .frames { grid-template-columns: 1fr; } .frames figure:last-child { max-width: 300px; } }
+    .sf-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 18px; align-items: start; margin-top: 12px; }
+    .field { display: block; margin-bottom: 12px; }
+    .field > .label { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-bottom: 4px; }
+    .field input[type=text], .field textarea, .field select { width: 100%; }
+    textarea { font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper2); color: var(--ink); resize: vertical; }
+    #sf-pano { height: 380px; border-radius: 8px; overflow: hidden; background: #222; }
+    .sf-empty { height: 380px; border-radius: 8px; border: 2px dashed var(--line); background: var(--paper2); display: flex; align-items: center; justify-content: center; text-align: center; padding: 20px; color: var(--muted); }
+    #sf-map { height: 260px; border-radius: 8px; cursor: crosshair; }
+    .choice { display: inline-flex; align-items: center; gap: 4px; margin-right: 14px; }
+    .setup { background: #fff3d6; border: 1px solid #e0b860; border-radius: 8px; padding: 12px 14px; margin-bottom: 16px; }
+    .setup ol { margin: 6px 0 0; padding-left: 20px; }
+    .setup code { font: 13px Consolas, monospace; background: #fff; padding: 1px 4px; border-radius: 4px; }
+    @media (max-width: 860px) { .sf-grid { grid-template-columns: 1fr; } #sf-pano, .sf-empty { height: 280px; } }
     [hidden] { display: none !important; }
   </style>
 </head>
@@ -86,6 +99,7 @@
       <button class="tab on" data-tab="board">Leaderboard</button>
       <button class="tab" data-tab="puzzles">Daily puzzles</button>
       <button class="tab" data-tab="promo">Promotions</button>
+      <button class="tab" data-tab="spots">Add spots</button>
       <button class="tab" id="logout">Sign out</button>
     </span>
   </h1>
@@ -239,6 +253,92 @@
       </div>
     </div>
   </section>
+
+  <!-- Add spots -->
+  <section id="tab-spots" hidden>
+    <div class="setup" id="sf-setup" hidden>
+      <strong>Photo uploads aren't switched on yet.</strong> The site needs a key that lets it save photos to the Cloudflare bucket:
+      <ol>
+        <li>In Cloudflare, open <strong>R2</strong>, then <strong>Manage API tokens</strong>, then <strong>Create API token</strong>.</li>
+        <li>Pick <strong>Object Read &amp; Write</strong>, limit it to the <code>guess-cornell-photos</code> bucket, and create it.</li>
+        <li>In Vercel, open the project's <strong>Settings</strong>, then <strong>Environment Variables</strong>, and add <code>R2_ACCOUNT_ID</code> (your Cloudflare account id), <code>R2_ACCESS_KEY_ID</code> and <code>R2_SECRET_ACCESS_KEY</code> (both from the token page).</li>
+        <li>Redeploy, then reload this page.</li>
+      </ol>
+    </div>
+    <div class="setup" id="sf-local" hidden>Running locally: photos are saved to <code>panos/admin/</code> and spots last until the dev server stops. Nothing reaches the real game.</div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <h2 id="sf-title" style="margin:0">Add a spot</h2>
+        <button class="ghost small" id="sf-cancel" type="button" hidden>Cancel editing</button>
+      </div>
+      <form id="sf" autocomplete="off" novalidate>
+        <div class="sf-grid">
+          <div>
+            <label class="field"><span class="label" id="sf-photo-label">360° photo</span>
+              <input type="file" id="sf-photo" accept="image/jpeg,image/png,image/webp"></label>
+            <div class="sf-empty" id="sf-empty">Choose a 360° photo to preview it here.<br>It's shrunk to the game's size before uploading.</div>
+            <div id="sf-pano" hidden></div>
+            <div class="muted" id="sf-photo-info" style="margin-top:6px"></div>
+            <div class="field" style="margin-top:12px"><span class="label">Opens facing</span>
+              <select id="sf-start">
+                <option value="random">Any direction (random each time)</option>
+                <option value="half">The half around one direction</option>
+                <option value="fixed">Exactly one direction</option>
+              </select>
+              <div class="row" id="sf-start-row" style="margin-top:6px" hidden>
+                <button type="button" class="ghost small" id="sf-use-view">Use the view shown now</button>
+                <button type="button" class="ghost small" id="sf-look">Look there</button>
+                <span class="muted" id="sf-yaw-label"></span>
+              </div>
+            </div>
+          </div>
+          <div>
+            <label class="field"><span class="label">Name (shown after guessing)</span>
+              <input type="text" id="sf-name" maxlength="80" placeholder="e.g. Upson Hall Lounge"></label>
+            <label class="field"><span class="label">Fun fact <span id="sf-fact-count"></span></span>
+              <textarea id="sf-fact" rows="5" maxlength="1000" placeholder="Optional"></textarea></label>
+            <div class="field"><span class="label">Difficulty</span>
+              <select id="sf-difficulty" style="width:auto">
+                <option value="">Pick…</option>
+                <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+                <option>6</option><option>7</option><option>8</option><option>9</option><option>10</option>
+              </select>
+              <span class="muted">1 = almost everyone knows it, 10 = very hard</span>
+            </div>
+            <div class="field"><span class="label">Setting</span>
+              <label class="choice"><input type="radio" name="sf-setting" value="indoor"> Indoor</label>
+              <label class="choice"><input type="radio" name="sf-setting" value="outdoor"> Outdoor</label>
+            </div>
+            <div class="field"><span class="label">Pin (click the map, then drag to adjust)</span>
+              <div id="sf-map"></div>
+              <input type="text" id="sf-coords" placeholder="Or paste coordinates, e.g. 42.4470, -76.4830" style="margin-top:6px">
+            </div>
+          </div>
+        </div>
+        <div class="row">
+          <button id="sf-save">Add spot</button>
+          <span class="muted" id="sf-status"></span>
+        </div>
+        <div id="sf-msg"></div>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">Spots added here</h2>
+        <button class="ghost small" id="sf-backup" type="button">Download a backup</button>
+      </div>
+      <p class="muted">These go live as soon as they're saved, and can come up in any daily puzzle that isn't set yet (or set them yourself in Daily puzzles). They're kept separately from the spreadsheet, so rebuilding from the spreadsheet doesn't touch them. Spreadsheet spots are still changed in the spreadsheet.</p>
+      <div id="sf-list-msg"></div>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Spot</th><th>Setting</th><th>Rating</th><th>Fun fact</th><th>Added</th><th></th></tr></thead>
+          <tbody id="sf-rows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js"></script>
@@ -271,6 +371,7 @@ function flash(el, text, ok = true) {
 
 function showLogin(message) {
   $('nav').hidden = true; $('tab-board').hidden = true; $('tab-puzzles').hidden = true; $('tab-promo').hidden = true;
+  $('tab-spots').hidden = true;
   $('login').hidden = false;
   $('login-error').hidden = !message; $('login-error').textContent = message || '';
   $('password').focus();
@@ -295,7 +396,9 @@ function switchTab(name) {
   $('tab-board').hidden = name !== 'board';
   $('tab-puzzles').hidden = name !== 'puzzles';
   $('tab-promo').hidden = name !== 'promo';
-  if (name === 'board') loadBoard(); else if (name === 'promo') loadPromo(); else loadPuzzles();
+  $('tab-spots').hidden = name !== 'spots';
+  if (name === 'board') loadBoard(); else if (name === 'promo') loadPromo();
+  else if (name === 'spots') loadAdded(); else loadPuzzles();
 }
 
 async function start() {
@@ -674,7 +777,7 @@ function renderSpots() {
     const last = u.past ? `${fmtDate(u.past)} (${daysBetween(u.past, editing.date)} days before)` : 'never';
     const next = u.future ? `<br><span class="tag warn">also set for ${fmtDate(u.future)}</span>` : '';
     return `<tr>
-      <td>${esc(s.name)}</td>
+      <td>${esc(s.name)}${s.added ? ' <span class="tag">added on admin</span>' : ''}</td>
       <td><span class="tag${s.indoor === false ? ' out' : ''}">${s.indoor ? 'indoor' : 'outdoor'}</span></td>
       <td class="num">${s.difficulty ?? '?'}</td>
       <td>${s.funFact ? '✓' : '<span class="muted">none</span>'}</td>
@@ -735,6 +838,265 @@ function openPreview(i) {
 $('preview-tabs').onclick = (e) => {
   const b = e.target.closest('button[data-round]');
   if (b) openPreview(Number(b.dataset.round));
+};
+
+// ---------- Add spots ----------
+
+const MAP_BOUNDS = [[42.430, -76.505], [42.465, -76.455]]; // same box as the game's map
+const MAX_UPLOAD = 4_000_000;
+let A = null; // { spots, uploads }
+let form = null; // { id, image, photo: { blob, url, w, h, w0, h0 } | null, yaw, lat, lng }
+let sfViewer = null, sfMap = null, sfMarker = null;
+
+async function loadAdded() {
+  A = await api('GET', null, '?view=added');
+  $('sf-setup').hidden = A.uploads !== null;
+  $('sf-local').hidden = A.uploads !== 'local';
+  if (!form) resetForm();
+  setupPinMap();
+  renderAdded();
+}
+
+function renderAdded() {
+  $('sf-rows').innerHTML = A.spots.map((s) => `<tr>
+    <td>${esc(s.name)}${form?.id === s.id ? ' <span class="tag">editing</span>' : ''}</td>
+    <td><span class="tag${s.indoor === false ? ' out' : ''}">${s.indoor ? 'indoor' : 'outdoor'}</span></td>
+    <td class="num">${s.difficulty}</td>
+    <td>${s.funFact ? `<span title="${esc(s.funFact)}">✓</span>` : '<span class="muted">none</span>'}</td>
+    <td class="muted">${new Date(s.addedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</td>
+    <td class="actions">
+      <button class="ghost small" data-sf-edit="${s.id}">Edit</button>
+      <button class="danger small" data-sf-delete="${s.id}">Delete</button>
+    </td></tr>`).join('') || '<tr><td colspan="6" class="muted">None yet.</td></tr>';
+}
+
+function resetForm() {
+  if (form?.photo) URL.revokeObjectURL(form.photo.url);
+  form = { id: null, image: null, photo: null, yaw: null, lat: null, lng: null };
+  $('sf').reset();
+  $('sf-title').textContent = 'Add a spot';
+  $('sf-save').textContent = 'Add spot';
+  $('sf-cancel').hidden = true;
+  $('sf-photo-label').textContent = '360° photo';
+  $('sf-photo-info').textContent = '';
+  $('sf-status').textContent = '';
+  if (sfViewer) { sfViewer.destroy(); sfViewer = null; }
+  $('sf-pano').hidden = true; $('sf-empty').hidden = false;
+  if (sfMarker) { sfMarker.remove(); sfMarker = null; }
+  updateStartRow();
+  updateFactCount();
+  if (A) renderAdded();
+}
+
+function setupPinMap() {
+  if (sfMap) { sfMap.invalidateSize(); return; }
+  sfMap = L.map('sf-map', { maxBounds: MAP_BOUNDS, maxBoundsViscosity: 1, minZoom: 14 }).setView([42.4470, -76.4830], 15);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(sfMap);
+  sfMap.on('click', (e) => setPin(e.latlng.lat, e.latlng.lng));
+}
+
+function setPin(lat, lng, pan = false) {
+  form.lat = lat; form.lng = lng;
+  if (!sfMarker) {
+    sfMarker = L.marker([lat, lng], { draggable: true }).addTo(sfMap);
+    sfMarker.on('dragend', () => { const p = sfMarker.getLatLng(); setPin(p.lat, p.lng); });
+  } else sfMarker.setLatLng([lat, lng]);
+  if (pan) sfMap.setView([lat, lng], Math.max(sfMap.getZoom(), 17));
+  $('sf-coords').value = `${lat.toFixed(7)}, ${lng.toFixed(7)}`;
+}
+
+$('sf-coords').onchange = () => {
+  const m = $('sf-coords').value.match(/^\s*(-?\d+(?:\.\d+)?)\s*[,\s]\s*(-?\d+(?:\.\d+)?)\s*$/);
+  if (!m) { flash($('sf-msg'), 'Coordinates should look like 42.4470, -76.4830.', false); return; }
+  setPin(Number(m[1]), Number(m[2]), true);
+};
+
+// Shrink the photo in the browser, like the build script does (5000 wide, JPEG quality 80),
+// so it fits the upload limit. Smaller or lower quality only if it's still too big.
+async function preparePhoto(file) {
+  let bmp;
+  try { bmp = await createImageBitmap(file); } catch {
+    throw new Error("This browser can't open that file. Use a JPEG or PNG (iPhone HEIC photos need converting first).");
+  }
+  const w0 = bmp.width, h0 = bmp.height;
+  if (Math.abs(w0 / h0 - 2) > 0.05 || w0 < 2000) {
+    bmp.close();
+    throw new Error(`That photo is ${w0}×${h0}. A 360° photo is twice as wide as it is tall (for example 5760×2880). Use the full 360° photo, not a cropped or flat one.`);
+  }
+  const canvas = document.createElement('canvas');
+  for (const [maxW, quality] of [[5000, 0.8], [5000, 0.7], [4096, 0.7], [4096, 0.6]]) {
+    const w = Math.min(maxW, w0), h = Math.round((h0 * w) / w0);
+    canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(bmp, 0, 0, w, h);
+    const blob = await new Promise((done) => canvas.toBlob(done, 'image/jpeg', quality));
+    if (blob && blob.size <= MAX_UPLOAD) { bmp.close(); return { blob, url: URL.createObjectURL(blob), w, h, w0, h0 }; }
+  }
+  bmp.close();
+  throw new Error('That photo is too detailed to shrink under the upload limit.');
+}
+
+function showSpotPano(src, yaw = 0) {
+  $('sf-empty').hidden = true; $('sf-pano').hidden = false;
+  if (sfViewer) sfViewer.destroy();
+  sfViewer = pannellum.viewer('sf-pano', {
+    type: 'equirectangular', panorama: src, autoLoad: true, showZoomCtrl: false, hfov: 100, yaw,
+  });
+}
+
+$('sf-photo').onchange = async () => {
+  const file = $('sf-photo').files[0];
+  if (!file) return;
+  $('sf-msg').textContent = '';
+  $('sf-photo-info').textContent = 'Reading the photo…';
+  try {
+    const p = await preparePhoto(file);
+    if (form.photo) URL.revokeObjectURL(form.photo.url);
+    form.photo = p;
+    form.yaw = null; $('sf-start').value = 'random'; updateStartRow();
+    showSpotPano(p.url);
+    const mb = (p.blob.size / 1e6).toFixed(1);
+    $('sf-photo-info').textContent = `${file.name}: ${p.w0}×${p.h0}${p.w < p.w0 ? `, shrunk to ${p.w}×${p.h}` : ''} (${mb} MB). Drag to look around.`;
+  } catch (err) {
+    $('sf-photo').value = '';
+    $('sf-photo-info').textContent = '';
+    flash($('sf-msg'), err.message, false);
+  }
+};
+
+// Start direction: the viewer's yaw (0 = middle of the photo, increasing to the right).
+const yawRound = (y) => Math.round((((y % 360) + 540) % 360) - 180);
+function updateStartRow() {
+  const mode = $('sf-start').value;
+  $('sf-start-row').hidden = mode === 'random';
+  if (mode === 'random') return;
+  if (form.yaw == null) { $('sf-yaw-label').textContent = 'Turn the photo, then click "Use the view shown now".'; return; }
+  const y = yawRound(form.yaw);
+  $('sf-yaw-label').textContent = mode === 'fixed'
+    ? `Always opens facing ${y}°.`
+    : `Opens facing somewhere from ${y - 90}° to ${y + 90}°, centred on the view you picked.`;
+}
+$('sf-start').onchange = () => {
+  if ($('sf-start').value !== 'random' && form.yaw == null && sfViewer) form.yaw = sfViewer.getYaw();
+  updateStartRow();
+};
+$('sf-use-view').onclick = () => {
+  if (!sfViewer) { flash($('sf-msg'), 'Choose a photo first.', false); return; }
+  form.yaw = sfViewer.getYaw();
+  updateStartRow();
+};
+$('sf-look').onclick = () => { if (sfViewer && form.yaw != null) sfViewer.lookAt(0, form.yaw, 100); };
+
+function updateFactCount() {
+  const n = $('sf-fact').value.length;
+  $('sf-fact-count').textContent = n ? `(${n}/1000)` : '';
+}
+$('sf-fact').oninput = updateFactCount;
+
+async function uploadPhoto(blob) {
+  const res = await fetch('/api/admin?upload=photo', { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: blob });
+  let data = null;
+  try { data = await res.json(); } catch {}
+  if (res.status === 401) { showLogin(); throw new Error('Please sign in.'); }
+  if (!res.ok) throw new Error(data?.error || `Upload failed (${res.status})`);
+  return data;
+}
+
+$('sf').onsubmit = async (e) => {
+  e.preventDefault();
+  const fail = (text) => flash($('sf-msg'), text, false);
+  const name = $('sf-name').value.trim();
+  const setting = document.querySelector('input[name="sf-setting"]:checked')?.value;
+  const mode = $('sf-start').value;
+  if (!form.photo && !form.image) return fail('Choose a 360° photo.');
+  if (!name) return fail('Give the spot a name.');
+  if (!$('sf-difficulty').value) return fail('Pick a difficulty.');
+  if (!setting) return fail('Pick indoor or outdoor.');
+  if (form.lat == null) return fail('Click the map to place the pin.');
+  if (mode !== 'random' && form.yaw == null) return fail('Turn the photo to the direction it should open facing, then click "Use the view shown now".');
+  if (form.photo && A.uploads === null) return fail("Photo uploads aren't switched on yet (see the box at the top).");
+
+  $('sf-save').disabled = true;
+  try {
+    if (form.photo) {
+      $('sf-status').textContent = 'Uploading the photo…';
+      form.image = (await uploadPhoto(form.photo.blob)).image;
+      URL.revokeObjectURL(form.photo.url); // the viewer already has it
+      form.photo = null;
+    }
+    $('sf-status').textContent = 'Saving…';
+    const r = await api('POST', {
+      action: 'saveSpot', id: form.id, image: form.image, name, funFact: $('sf-fact').value,
+      difficulty: Number($('sf-difficulty').value), indoor: setting === 'indoor',
+      lat: form.lat, lng: form.lng, start: { mode, yaw: form.yaw },
+    });
+    let msg = r.created
+      ? `Added "${r.spot.name}". It's live: it can come up in any daily puzzle that isn't set yet.`
+      : `Saved "${r.spot.name}".`;
+    if (r.rescoreDays?.length) {
+      msg += ` The pin moved and this spot is in the puzzle for ${r.rescoreDays.map(fmtDate).join(' and ')}: open that day on the Leaderboard tab and click Re-score.`;
+    }
+    resetForm();
+    A = await api('GET', null, '?view=added');
+    renderAdded();
+    flash($('sf-msg'), msg);
+    $('sf-msg')._t && clearTimeout($('sf-msg')._t); // keep this one on screen
+  } catch (err) {
+    fail(err.message);
+  } finally {
+    $('sf-save').disabled = false;
+    $('sf-status').textContent = '';
+  }
+};
+
+$('sf-cancel').onclick = () => resetForm();
+
+function editSpot(s) {
+  resetForm();
+  form.id = s.id; form.image = s.image;
+  $('sf-title').textContent = `Edit: ${s.name}`;
+  $('sf-save').textContent = 'Save changes';
+  $('sf-cancel').hidden = false;
+  $('sf-photo-label').textContent = '360° photo (choose one only to replace it)';
+  $('sf-name').value = s.name;
+  $('sf-fact').value = s.funFact || '';
+  updateFactCount();
+  $('sf-difficulty').value = String(s.difficulty);
+  document.querySelector(`input[name="sf-setting"][value="${s.indoor ? 'indoor' : 'outdoor'}"]`).checked = true;
+  if (s.startYaw != null) { $('sf-start').value = 'fixed'; form.yaw = s.startYaw; }
+  else if (s.startYawRange) { $('sf-start').value = 'half'; form.yaw = (s.startYawRange[0] + s.startYawRange[1]) / 2; }
+  updateStartRow();
+  showSpotPano(`/photos/${s.image}`, form.yaw ?? 0);
+  setPin(s.lat, s.lng, true);
+  renderAdded();
+  $('tab-spots').scrollIntoView({ behavior: 'smooth' });
+}
+
+$('sf-rows').onclick = async (e) => {
+  const edit = e.target.closest('button[data-sf-edit]');
+  const del = e.target.closest('button[data-sf-delete]');
+  if (edit) { editSpot(A.spots.find((s) => s.id === edit.dataset.sfEdit)); return; }
+  if (!del) return;
+  const s = A.spots.find((x) => x.id === del.dataset.sfDelete);
+  if (!confirm(`Delete "${s.name}"? It stops coming up in new puzzles. (Download a backup first if you might want it back.)`)) return;
+  try {
+    await api('POST', { action: 'deleteSpot', id: s.id });
+    if (form.id === s.id) resetForm();
+    A = await api('GET', null, '?view=added');
+    renderAdded();
+    flash($('sf-list-msg'), `Deleted "${s.name}".`);
+  } catch (err) { flash($('sf-list-msg'), err.message, false); }
+};
+
+$('sf-backup').onclick = () => {
+  const spots = [...A.spots].reverse(); // oldest first
+  const blob = new Blob([JSON.stringify(spots, null, 2) + '\n'], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `guess-cornell-added-spots-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
 
 start();

@@ -17,12 +17,21 @@
 //                                                      -> the name everyone but them sees that day
 //   POST { action: 'rescore', date, apply }     -> re-score that day's games against the current pins
 //                                                  (after a pin moves); apply: false only previews
+//
+// Adding spots (they live in Redis, next to the spreadsheet's data/locations.json):
+//   GET  ?view=added                            -> spots added here, and whether photo uploads work
+//   POST ?upload=photo  (body: the JPEG)        -> saves a 360° photo, returns { image }
+//   POST { action: 'saveSpot', id?, image, name, funFact, difficulty, indoor, lat, lng, start }
+//                                                  -> adds a spot, or edits one added here (with id)
+//   POST { action: 'deleteSpot', id }           -> removes a spot added here
 
-import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { distanceMeters, scoreForDistance } from '../public/js/scoring.js';
 import {
-  addDays, allLocations, buildingKey, dailyLocations, isDate, puzzleNumber, ROUNDS_PER_DAY, todayDate,
+  ADDED_SPOTS_KEY, addDays, addedLocations, allLocations, buildingKey, dailyLocations, isDate, puzzleNumber,
+  ROUNDS_PER_DAY, todayDate,
 } from './_lib/daily.js';
+import { jpegSize, photoStorage, savePhoto } from './_lib/photos.js';
 import { cleanName, error, isPlayerId, json, readJson, route } from './_lib/http.js';
 import { pipeline, redis } from './_lib/store.js';
 import { promoStatus, resultFor } from './_lib/promo.js';
@@ -73,11 +82,16 @@ export const GET = route(async (request) => {
   if (view === 'puzzles') return puzzles();
   if (view === 'promo') return json({ today: todayDate(), promos: (await promoStatus()).map(withExtra) });
   if (view === 'promoPreview') return promoPreview(params);
+  if (view === 'added') return json({ spots: (await addedLocations()).reverse(), uploads: photoStorage() });
   return error('Unknown view.');
 });
 
 export const POST = route(async (request) => {
   if (!password()) return error(NOT_SET_UP, 503);
+  if (new URL(request.url).searchParams.get('upload') === 'photo') {
+    if (!signedIn(request)) return error(SIGN_IN, 401);
+    return uploadPhoto(request);
+  }
   if (!(request.headers.get('content-type') || '').includes('application/json')) return error('Expected JSON.');
   const body = await readJson(request);
   if (!body) return error('Invalid request body.');
@@ -124,6 +138,8 @@ export const POST = route(async (request) => {
     }
     case 'setDay': return setDay(body.date, body.ids);
     case 'rescore': return rescore(body.date, body.apply === true);
+    case 'saveSpot': return saveSpot(body);
+    case 'deleteSpot': return deleteSpot(body.id);
     default: return error('Unknown action.');
   }
 });
@@ -175,11 +191,11 @@ async function puzzles() {
     ids: stored[i] ? JSON.parse(stored[i]) : null,
     players: Number(counts[i]) || 0,
   }));
-  const spots = allLocations().map((l) => ({
+  const spots = (await allLocations()).map((l) => ({
     id: l.id, name: l.name, image: l.image, lat: l.lat, lng: l.lng,
     indoor: l.indoor ?? null, difficulty: l.difficulty ?? null, funFact: l.funFact ?? null,
     startYaw: l.startYaw ?? null, startYawRange: l.startYawRange ?? null,
-    building: buildingKey(l),
+    building: buildingKey(l), added: Boolean(l.addedAt),
   }));
   return json({ today, rounds: ROUNDS_PER_DAY, days, spots });
 }
@@ -187,7 +203,7 @@ async function puzzles() {
 async function setDay(date, ids) {
   if (!isDate(date)) return error('Missing or invalid date.');
   if (date < todayDate()) return error("That day has already passed.");
-  const known = new Set(allLocations().map((l) => l.id));
+  const known = new Set((await allLocations()).map((l) => l.id));
   if (!Array.isArray(ids) || ids.length !== ROUNDS_PER_DAY || new Set(ids).size !== ids.length
     || !ids.every((id) => known.has(id))) {
     return error(`Pick ${ROUNDS_PER_DAY} different spots.`);
@@ -245,6 +261,129 @@ async function rescore(date, apply) {
     down: changed.filter((c) => c.after < c.before).length,
   });
 }
+
+// ---------- Adding spots ----------
+
+const MAX_PHOTO_BYTES = 4_300_000; // Vercel accepts request bodies up to 4.5 MB
+const PHOTO_NAME = /^[0-9a-f]{16}\.jpg$/;
+const MAX_SPOT_NAME = 80;
+const MAX_FUN_FACT = 1000;
+const CAMPUS = { south: 42.430, north: 42.465, west: -76.505, east: -76.455 }; // the game map's bounds
+
+// The browser shrinks the photo first (like the build script does), so this
+// only has to check it and store it under a name that doesn't give the spot away.
+async function uploadPhoto(request) {
+  if (!photoStorage()) {
+    return error('Photo uploads are not set up yet: the R2 keys are missing from Vercel (see the Spots tab).', 503);
+  }
+  const tooBig = 'That photo is too big to upload, even after shrinking.';
+  if ((Number(request.headers.get('content-length')) || 0) > MAX_PHOTO_BYTES) return error(tooBig, 413);
+  const data = Buffer.from(await request.arrayBuffer());
+  if (data.length > MAX_PHOTO_BYTES) return error(tooBig, 413);
+  const size = jpegSize(data);
+  if (!size) return error('That is not a JPEG photo.');
+  if (Math.abs(size.width / size.height - 2) > 0.05 || size.width < 2000) {
+    return error(`That photo is ${size.width}×${size.height}. A 360° photo is twice as wide as it is tall, and at least 2000 wide.`);
+  }
+  const image = `${createHash('sha256').update(data).digest('hex').slice(0, 16)}.jpg`;
+  await savePhoto(image, data);
+  return json({ image, width: size.width, height: size.height });
+}
+
+/** Tidy free text: no control or invisible characters, single spaces; keeps line breaks if asked. */
+function cleanText(value, max, keepLines = false) {
+  if (typeof value !== 'string') return '';
+  const lines = value.normalize('NFC').split(/\r?\n/).map((line) => line
+    .replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g, '')
+    .replace(/\s+/g, ' ').trim());
+  const text = keepLines ? lines.join('\n').replace(/\n{3,}/g, '\n\n').trim() : lines.join(' ').trim();
+  return text.slice(0, max).trim();
+}
+
+const normalYaw = (y) => Math.round((((y % 360) + 540) % 360) - 180);
+
+async function saveSpot(body) {
+  const all = await allLocations();
+  const added = all.filter((l) => l.addedAt);
+  const existing = body.id == null ? null : added.find((l) => l.id === body.id);
+  if (body.id != null && !existing) {
+    return error(all.some((l) => l.id === body.id)
+      ? 'That spot comes from the spreadsheet, so change it there.'
+      : 'That spot no longer exists.');
+  }
+
+  const name = cleanText(body.name, MAX_SPOT_NAME);
+  if (!name) return error('Give the spot a name.');
+  const funFact = cleanText(body.funFact, MAX_FUN_FACT, true).replace(/^fun fact:\s*/i, '');
+  const difficulty = Number(body.difficulty);
+  if (!Number.isInteger(difficulty) || difficulty < 1 || difficulty > 10) return error('Pick a difficulty from 1 to 10.');
+  if (typeof body.indoor !== 'boolean') return error('Pick indoor or outdoor.');
+  const lat = Number(body.lat), lng = Number(body.lng);
+  if (body.lat == null || body.lng == null || !Number.isFinite(lat) || !Number.isFinite(lng)) {
+    return error('Place the pin on the map.');
+  }
+  if (lat < CAMPUS.south || lat > CAMPUS.north || lng < CAMPUS.west || lng > CAMPUS.east) {
+    return error("That pin is off the game's map. Place it on campus.");
+  }
+  const image = body.image ?? existing?.image;
+  if (typeof image !== 'string' || !PHOTO_NAME.test(image)) return error('Add a 360° photo.');
+
+  const others = all.filter((l) => l.id !== existing?.id);
+  const sameName = others.find((l) => l.name.toLowerCase() === name.toLowerCase());
+  if (sameName) return error(`There is already a spot called "${sameName.name}". Pick a different name.`);
+  if (others.some((l) => l.image === image)) return error('Another spot already uses that photo.');
+
+  let id = existing?.id ?? image.slice(0, 16);
+  if (!existing && all.some((l) => l.id === id)) id = randomBytes(8).toString('hex');
+  const spot = { id, name, lat: Math.round(lat * 1e7) / 1e7, lng: Math.round(lng * 1e7) / 1e7, image };
+  if (funFact) spot.funFact = funFact;
+  const start = body.start || {};
+  if (start.mode === 'fixed' || start.mode === 'half') {
+    const yaw = Number(start.yaw);
+    if (start.yaw == null || !Number.isFinite(yaw)) return error('Pick the direction the photo should open facing.');
+    if (start.mode === 'fixed') spot.startYaw = normalYaw(yaw);
+    else spot.startYawRange = [normalYaw(yaw) - 90, normalYaw(yaw) + 90];
+  }
+  spot.difficulty = difficulty;
+  spot.indoor = body.indoor;
+  spot.addedAt = existing?.addedAt ?? new Date().toISOString();
+  if (existing) spot.editedAt = new Date().toISOString();
+
+  await redis('HSET', ADDED_SPOTS_KEY, spot.id, JSON.stringify(spot));
+  // Games keep the pin they were scored against: after a pin moves, offer a re-score.
+  const pinMoved = existing && (existing.lat !== spot.lat || existing.lng !== spot.lng);
+  const today = todayDate();
+  const rescoreDays = pinMoved ? (await daysUsing(spot.id, addDays(today, -1))).filter((d) => d <= today) : [];
+  return json({ spot, created: !existing, rescoreDays });
+}
+
+/** Dates (from `from` on) whose stored puzzle includes this spot. */
+async function daysUsing(id, from) {
+  const keys = [];
+  let cursor = '0';
+  do {
+    const [next, found] = await redis('SCAN', cursor, 'MATCH', 'day:*', 'COUNT', 1000);
+    cursor = String(next);
+    keys.push(...found);
+  } while (cursor !== '0');
+  const recent = keys.filter((k) => k.slice(4) >= from);
+  const stored = recent.length ? await pipeline(recent.map((k) => ['GET', k])) : [];
+  return recent.filter((k, i) => stored[i] && JSON.parse(stored[i]).includes(id)).map((k) => k.slice(4)).sort();
+}
+
+async function deleteSpot(id) {
+  const spot = (await addedLocations()).find((l) => l.id === id);
+  if (!spot) return error('Only spots added here can be removed here. Spreadsheet spots are removed from the spreadsheet.');
+  // Yesterday's puzzle can still be finished by people who started it before midnight.
+  const days = await daysUsing(id, addDays(todayDate(), -1));
+  if (days.length) {
+    return error(`"${spot.name}" is in the puzzle for ${days.map(fmtDay).join(', ')}. Swap it out of those days first (Daily puzzles), or wait until they've passed.`, 409);
+  }
+  await redis('HDEL', ADDED_SPOTS_KEY, id);
+  return json({ removed: id });
+}
+
+const fmtDay = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
 
 // The showcase number's card on /admin. Its wording lives here (behind the sign-in)
 // rather than in admin.html, which anyone can download.

@@ -4,6 +4,7 @@
 //
 //   npm start            -> http://localhost:8000
 
+import { existsSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
@@ -61,7 +62,12 @@ createServer(async (req, res) => {
     if (pathname.startsWith('/api/')) return await handleApi(req, res, pathname);
     // /panos/x.jpg (local photos) and /photos/x.jpg (the production proxy path)
     const photo = pathname.match(/^\/(?:panos|photos)\/([\w.-]+)$/);
-    if (photo) return await sendFile(res, path.join(ROOT, 'panos', photo[1]));
+    if (photo) {
+      // Photos uploaded on /admin while running locally land in panos/admin/.
+      const built = path.join(ROOT, 'panos', photo[1]);
+      const uploaded = path.join(ROOT, 'panos', 'admin', photo[1]);
+      return await sendFile(res, existsSync(built) ? built : uploaded);
+    }
     const rel = path.normalize(decodeURIComponent(pathname)).replace(/^([/\\])+/, '');
     let file = path.join(ROOT, 'public', rel);
     if (!file.startsWith(path.join(ROOT, 'public'))) return sendFile(res, '');
