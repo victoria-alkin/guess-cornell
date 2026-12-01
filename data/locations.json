@@ -786,6 +786,10 @@
     "lng": -76.480988,
     "image": "bf2d3676e63d9a50.jpg",
     "funFact": "When the building was dedicated in 1965, students were so appalled by its boxy, concrete-panel design that they protested its opening by dropping a giant banner reading \"MEDIOCRE\" right behind the university president during his opening speech.",
+    "startYawRange": [
+      90,
+      270
+    ],
     "difficulty": 8,
     "indoor": true
   }

@@ -79,6 +79,7 @@ START_YAWS = {
 
 START_YAW_RANGES = {
     "abby and howard milstein auditorium": [125, 235],  # face the seats, never the screen
+    "bethe seminar room - clark hall": [90, 270],  # the half with the tables and chairs, not the blackboard
 }
 
 COLUMN_ALIASES = {
