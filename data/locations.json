@@ -802,5 +802,25 @@
     "funFact": "Opened in August 2004, Alice Cook House was the very first of the five residential colleges built in Cornell's West Campus House System.",
     "difficulty": 5,
     "indoor": true
+  },
+  {
+    "id": "e4a9000892e9a134",
+    "name": "Outside Malott Hall",
+    "lat": 42.4479258,
+    "lng": -76.4802186,
+    "image": "e4a9000892e9a134.jpg",
+    "funFact": "Malott Hall was actually financed largely by a donor named William Carpenter '10, but Cornell already had a Carpenter Hall, so they named it after outgoing university president Deane Malott instead.",
+    "difficulty": 4,
+    "indoor": false
+  },
+  {
+    "id": "abcc69a524c4d806",
+    "name": "Rusty's (Uris Hall)",
+    "lat": 42.4474392,
+    "lng": -76.4822424,
+    "image": "abcc69a524c4d806.jpg",
+    "funFact": "Rusty’s gets its name from the famously rusted exterior of Uris Hall, the building it sits inside.",
+    "difficulty": 3,
+    "indoor": true
   }
 ]

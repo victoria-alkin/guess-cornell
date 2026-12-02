@@ -232,6 +232,7 @@ const NAMED_BUILDINGS = {
   ives: ['ives hall', 'thomas p. golden'], // Ives Hall, its courtyard, the path outside and the Golden Courtyard
   'baker laboratory': ['baker laboratory'], // the lecture halls, outside and the path outside
   clark: ['clark hall', 'clark atrium'], // the Bethe rooms and the atrium
+  'uris hall': ['uris hall', 'uris g01'], // Rusty's and the G01 lecture hall (not Uris Library)
 };
 
 export function buildingKey(l) {
