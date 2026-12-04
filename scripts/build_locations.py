@@ -62,6 +62,8 @@ FACT_OVERRIDES = {
     "milstein hall": "Milstein Hall is cooled using cold water pumped from the bottom of Cayuga Lake, and its interior features a giant concrete dome that pulls double duty as both a ceiling and stadium seating.",
     "beebe lake trail": "Beebe Lake is completely man-made and used to feature a giant toboggan slide that launched riders onto the frozen water. Before university founder Ezra Cornell built a dam across Fall Creek in 1838 to power local mills, the entire area along the trail was just a tangled, forested swamp.",
     "mann library slope natural area": "The Mann Library Slope Natural Area's trails have zero trail markers, yet the area quietly serves as a secret shortcut connecting Cornell's busy Ag Quad directly to the Cornell Botanic Gardens and Beebe Lake.",
+    "uris hall g26": "A major structural scare in 1974 nearly led to Uris Hall's donor pulling $1 million, and its slow-rusting exterior caused years of costly window damage.",
+    "stimson hall 3rd floor": "The building was funded by Dean Sage, but named after Dr. Lewis A. Stimson, who helped establish Cornell's medical college.",
     "bethe seminar room - clark hall": "When the building was dedicated in 1965, students were so appalled by its boxy, concrete-panel design that they protested its opening by dropping a giant banner reading \"MEDIOCRE\" right behind the university president during his opening speech.",
 }
 

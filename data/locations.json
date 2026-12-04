@@ -822,5 +822,75 @@
     "funFact": "Rusty’s gets its name from the famously rusted exterior of Uris Hall, the building it sits inside.",
     "difficulty": 3,
     "indoor": true
+  },
+  {
+    "id": "54bdc5cffe55af58",
+    "name": "Stimson Hall",
+    "lat": 42.4478901,
+    "lng": -76.4833622,
+    "image": "54bdc5cffe55af58.jpg",
+    "funFact": "Stimson Hall once had a morgue. The building's original medical-school facilities included embalming and anatomy-related spaces.",
+    "difficulty": 5,
+    "indoor": true
+  },
+  {
+    "id": "df026abf7528e1da",
+    "name": "Stimson Hall 3rd Floor",
+    "lat": 42.4478901,
+    "lng": -76.4831187,
+    "image": "df026abf7528e1da.jpg",
+    "funFact": "The building was funded by Dean Sage, but named after Dr. Lewis A. Stimson, who helped establish Cornell's medical college.",
+    "difficulty": 7,
+    "indoor": true
+  },
+  {
+    "id": "1b64598e04b3ff5c",
+    "name": "Stimson Hall 318",
+    "lat": 42.4478884,
+    "lng": -76.4831688,
+    "image": "1b64598e04b3ff5c.jpg",
+    "funFact": "One of the upper-floor biology classrooms features a glass observation window that lets students look directly inside an active beehive.",
+    "difficulty": 8,
+    "indoor": true
+  },
+  {
+    "id": "239b6750ab240eb3",
+    "name": "Uris Hall G44",
+    "lat": 42.4470865,
+    "lng": -76.4819469,
+    "image": "239b6750ab240eb3.jpg",
+    "funFact": "Because of its harsh, rusted Cor-Ten steel facade and narrow slot windows, Uris Hall is widely considered one of the least attractive buildings on campus, and has even been labeled in local features as a building Cornell regrets.",
+    "difficulty": 4,
+    "indoor": true
+  },
+  {
+    "id": "9aab0937c04777d2",
+    "name": "Uris Hall G26",
+    "lat": 42.4473883,
+    "lng": -76.4819917,
+    "image": "9aab0937c04777d2.jpg",
+    "funFact": "A major structural scare in 1974 nearly led to Uris Hall's donor pulling $1 million, and its slow-rusting exterior caused years of costly window damage.",
+    "difficulty": 4,
+    "indoor": true
+  },
+  {
+    "id": "92b9f6718e4245e8",
+    "name": "Uris Hall G20",
+    "lat": 42.4473883,
+    "lng": -76.4819917,
+    "image": "92b9f6718e4245e8.jpg",
+    "funFact": "Because of Bunshaft's focus on the exterior steel grid and interior acoustics, several of the basement and lower-level classrooms inside Uris Hall have zero windows, which has earned them a reputation among students for feeling a bit like an underground bunker during winter finals.",
+    "difficulty": 4,
+    "indoor": true
+  },
+  {
+    "id": "f779ed4df69427b4",
+    "name": "Statler Hall 3rd Floor",
+    "lat": 42.4453894,
+    "lng": -76.4819475,
+    "image": "f779ed4df69427b4.jpg",
+    "funFact": "Beneath Statler Hall sits a climate-controlled cellar and wine library housing thousands of bottles covering over 80 years of winemaking, used for the school's famous beverage management classes.",
+    "difficulty": 4,
+    "indoor": true
   }
 ]
