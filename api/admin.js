@@ -28,8 +28,8 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { distanceMeters, scoreForDistance } from '../public/js/scoring.js';
 import {
-  ADDED_SPOTS_KEY, addDays, addedLocations, allLocations, buildingKey, dailyLocations, isDate, puzzleNumber,
-  ROUNDS_PER_DAY, todayDate,
+  ADDED_SPOTS_KEY, addDays, addedLocations, allLocations, buildingKey, dailyLocations, isDate, locationSets,
+  puzzleNumber, ROUNDS_PER_DAY, todayDate,
 } from './_lib/daily.js';
 import { jpegSize, photoStorage, savePhoto } from './_lib/photos.js';
 import { cleanName, error, isPlayerId, json, readJson, route } from './_lib/http.js';
@@ -82,7 +82,7 @@ export const GET = route(async (request) => {
   if (view === 'puzzles') return puzzles();
   if (view === 'promo') return json({ today: todayDate(), promos: (await promoStatus()).map(withExtra) });
   if (view === 'promoPreview') return promoPreview(params);
-  if (view === 'added') return json({ spots: (await addedLocations()).reverse(), uploads: photoStorage() });
+  if (view === 'added') return addedView();
   return error('Unknown view.');
 });
 
@@ -191,11 +191,14 @@ async function puzzles() {
     ids: stored[i] ? JSON.parse(stored[i]) : null,
     players: Number(counts[i]) || 0,
   }));
-  const spots = (await allLocations()).map((l) => ({
+  // Admin copies the spreadsheet has replaced are listed too (so past days still
+  // show their names), marked so they can't be picked again.
+  const { file, active, replaced } = await locationSets();
+  const spots = [...file, ...active, ...replaced].map((l) => ({
     id: l.id, name: l.name, image: l.image, lat: l.lat, lng: l.lng,
     indoor: l.indoor ?? null, difficulty: l.difficulty ?? null, funFact: l.funFact ?? null,
     startYaw: l.startYaw ?? null, startYawRange: l.startYawRange ?? null,
-    building: buildingKey(l), added: Boolean(l.addedAt),
+    building: buildingKey(l), added: Boolean(l.addedAt), replaced: Boolean(l.replacedBy),
   }));
   return json({ today, rounds: ROUNDS_PER_DAY, days, spots });
 }
@@ -300,6 +303,33 @@ function cleanText(value, max, keepLines = false) {
   return text.slice(0, max).trim();
 }
 
+const NEAR_METERS = 20; // pins this close may be the same place under another name
+
+/** Other spots in play whose pins are within NEAR_METERS of this one, closest first. */
+function nearby(spot, inPlay) {
+  return inPlay
+    .filter((l) => l.id !== spot.id && l.id !== spot.replacedBy)
+    .map((l) => ({ name: l.name, meters: Math.round(distanceMeters(spot, l)) }))
+    .filter((n) => n.meters <= NEAR_METERS)
+    .sort((a, b) => a.meters - b.meters);
+}
+
+// Spots added here, newest first, each marked if the spreadsheet has taken it
+// over (same name) or if its pin is close to another spot's.
+async function addedView() {
+  const { file, active, replaced } = await locationSets();
+  const inPlay = [...file, ...active];
+  const fileName = new Map(file.map((l) => [l.id, l.name]));
+  const spots = [...active, ...replaced]
+    .sort((a, b) => (b.addedAt || '').localeCompare(a.addedAt || ''))
+    .map((l) => ({
+      ...l,
+      inSpreadsheet: l.replacedBy ? fileName.get(l.replacedBy) : null,
+      near: l.replacedBy ? [] : nearby(l, inPlay),
+    }));
+  return json({ spots, uploads: photoStorage() });
+}
+
 const normalYaw = (y) => Math.round((((y % 360) + 540) % 360) - 180);
 
 async function saveSpot(body) {
@@ -307,8 +337,10 @@ async function saveSpot(body) {
   const added = all.filter((l) => l.addedAt);
   const existing = body.id == null ? null : added.find((l) => l.id === body.id);
   if (body.id != null && !existing) {
-    return error(all.some((l) => l.id === body.id)
-      ? 'That spot comes from the spreadsheet, so change it there.'
+    if (all.some((l) => l.id === body.id)) return error('That spot comes from the spreadsheet, so change it there.');
+    const { replaced } = await locationSets();
+    return error(replaced.some((l) => l.id === body.id)
+      ? 'The spreadsheet has taken this spot over (same name), so change it there. This copy is safe to delete.'
       : 'That spot no longer exists.');
   }
 
@@ -354,7 +386,7 @@ async function saveSpot(body) {
   const pinMoved = existing && (existing.lat !== spot.lat || existing.lng !== spot.lng);
   const today = todayDate();
   const rescoreDays = pinMoved ? (await daysUsing(spot.id, addDays(today, -1))).filter((d) => d <= today) : [];
-  return json({ spot, created: !existing, rescoreDays });
+  return json({ spot, created: !existing, rescoreDays, near: nearby(spot, others) });
 }
 
 /** Dates (from `from` on) whose stored puzzle includes this spot. */

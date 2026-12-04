@@ -68,6 +68,11 @@ export function nextResetAt(now = Date.now()) {
 // Spots come from two places: data/locations.json (built from the spreadsheet)
 // and spots added on /admin, which live in Redis so they go live without a
 // redeploy and are never touched by rebuilding from the spreadsheet.
+//
+// Spots added on /admin are usually copied into the spreadsheet later. Once the
+// spreadsheet has a spot with the same name, that one takes over: the admin
+// copy leaves the pool (no duplicates), but days that already used it still
+// find it, so nobody's game breaks.
 
 export const ADDED_SPOTS_KEY = 'spots:added'; // hash: id -> JSON spot
 
@@ -94,11 +99,33 @@ export async function addedLocations() {
   return out.filter(isUsable).sort((a, b) => (a.addedAt || '').localeCompare(b.addedAt || ''));
 }
 
-/** All locations, including answers. Server-only: never send this to browsers. */
-export async function allLocations() {
+/** A name for matching: ignores case, extra spaces and curly vs straight quotes. */
+export const nameKey = (name) => String(name || '').normalize('NFKC').toLowerCase()
+  .replace(/[‘’‛´`]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, ' ').trim();
+
+/**
+ * file: spreadsheet spots; active: admin spots in use; replaced: admin spots
+ * the spreadsheet has taken over (each with `replacedBy`, the spreadsheet spot's id).
+ */
+export async function locationSets() {
   const file = fileLocations();
   const ids = new Set(file.map((l) => l.id));
-  return [...file, ...(await addedLocations()).filter((l) => !ids.has(l.id))];
+  const byName = new Map(file.map((l) => [nameKey(l.name), l]));
+  const active = [];
+  const replaced = [];
+  for (const l of await addedLocations()) {
+    if (ids.has(l.id)) continue;
+    const twin = byName.get(nameKey(l.name));
+    if (twin) replaced.push({ ...l, replacedBy: twin.id });
+    else active.push(l);
+  }
+  return { file, active, replaced };
+}
+
+/** All locations in play, including answers. Server-only: never send this to browsers. */
+export async function allLocations() {
+  const { file, active } = await locationSets();
+  return [...file, ...active];
 }
 
 function hashString(s) {
@@ -136,13 +163,16 @@ export async function dailyIds(date) {
   const stored = await redis('GET', key);
   if (stored) return JSON.parse(stored);
 
-  const all = await allLocations();
+  const { file, active, replaced } = await locationSets();
+  const all = [...file, ...active];
+  // A day that used an admin copy counts as using the spreadsheet spot that replaced it.
+  const alias = new Map(replaced.map((l) => [l.id, l.replacedBy]));
   // Skip spots from recent days: a whole week if there are enough locations,
   // otherwise as many days back as still leaves room to mix.
   const pastDays = [];
   for (let i = 1; i <= AVOID_RECENT_DAYS; i++) {
     const prev = await redis('GET', `day:${addDays(date, -i)}`);
-    pastDays.push(prev ? JSON.parse(prev) : []);
+    pastDays.push(prev ? JSON.parse(prev).map((id) => alias.get(id) ?? id) : []);
   }
   let pool = all;
   for (let days = AVOID_RECENT_DAYS; days >= 1; days--) {
@@ -267,7 +297,10 @@ function orderRounds(pick, rand) {
 export async function dailyLocations(date) {
   const ids = await dailyIds(date);
   let list = fileLocations();
-  if (!ids.every((id) => list.some((l) => l.id === id))) list = await allLocations(); // has an added spot
+  if (!ids.every((id) => list.some((l) => l.id === id))) { // has an admin spot, maybe one since replaced
+    const { file, active, replaced } = await locationSets();
+    list = [...file, ...active, ...replaced];
+  }
   const byId = new Map(list.map((l) => [l.id, l]));
   return ids.map((id) => byId.get(id)).filter(Boolean);
 }

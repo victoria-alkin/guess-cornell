@@ -329,7 +329,7 @@
         <h2 style="margin:0">Spots added here</h2>
         <button class="ghost small" id="sf-backup" type="button">Download a backup</button>
       </div>
-      <p class="muted">These go live as soon as they're saved, and can come up in any daily puzzle that isn't set yet (or set them yourself in Daily puzzles). They're kept separately from the spreadsheet, so rebuilding from the spreadsheet doesn't touch them. Spreadsheet spots are still changed in the spreadsheet.</p>
+      <p class="muted">These go live as soon as they're saved, and can come up in any daily puzzle that isn't set yet (or set them yourself in Daily puzzles). Rebuilding from the spreadsheet doesn't touch them. When you copy one into the spreadsheet, keep the same name: once that spreadsheet update is pushed, the spreadsheet version takes over automatically (no duplicate in the game) and this copy is marked safe to delete. Spreadsheet spots are still changed in the spreadsheet.</p>
       <div id="sf-list-msg"></div>
       <div class="scroll">
         <table>
@@ -730,7 +730,7 @@ function renderEditor() {
   const notes = [`<span>${picks.length} of ${P.rounds} spots</span>`];
   if (picks.length) {
     const out = picks.filter((s) => s.indoor === false).length;
-    const rated = P.spots.filter((s) => s.difficulty);
+    const rated = P.spots.filter((s) => s.difficulty && !s.replaced);
     const overall = rated.reduce((a, s) => a + s.difficulty, 0) / rated.length;
     const avg = picks.reduce((a, s) => a + (s.difficulty || overall), 0) / picks.length;
     notes.push(`<span>${picks.length - out} indoor · ${out} outdoor</span>`);
@@ -768,6 +768,7 @@ function renderSpots() {
   const q = $('spot-search').value.trim().toLowerCase();
   const hideRecent = $('hide-recent').checked;
   const rows = P.spots
+    .filter((s) => !s.replaced) // admin copies the spreadsheet has taken over
     .map((s) => ({ s, u: usage(s.id) }))
     .filter(({ s }) => !q || s.name.toLowerCase().includes(q))
     .filter(({ u }) => !hideRecent || !u.past || daysBetween(u.past, editing.date) > 7)
@@ -858,14 +859,16 @@ async function loadAdded() {
 }
 
 function renderAdded() {
-  $('sf-rows').innerHTML = A.spots.map((s) => `<tr>
-    <td>${esc(s.name)}${form?.id === s.id ? ' <span class="tag">editing</span>' : ''}</td>
+  $('sf-rows').innerHTML = A.spots.map((s) => `<tr${s.inSpreadsheet ? ' class="used-recent"' : ''}>
+    <td>${esc(s.name)}${form?.id === s.id ? ' <span class="tag">editing</span>' : ''}
+      ${s.inSpreadsheet ? '<br><span class="tag out">now in the spreadsheet: safe to delete</span>' : ''}
+      ${s.near.map((n) => `<br><span class="tag warn">${n.meters} m from "${esc(n.name)}": same place?</span>`).join('')}</td>
     <td><span class="tag${s.indoor === false ? ' out' : ''}">${s.indoor ? 'indoor' : 'outdoor'}</span></td>
     <td class="num">${s.difficulty}</td>
     <td>${s.funFact ? `<span title="${esc(s.funFact)}">✓</span>` : '<span class="muted">none</span>'}</td>
     <td class="muted">${new Date(s.addedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</td>
     <td class="actions">
-      <button class="ghost small" data-sf-edit="${s.id}">Edit</button>
+      ${s.inSpreadsheet ? '' : `<button class="ghost small" data-sf-edit="${s.id}">Edit</button>`}
       <button class="danger small" data-sf-delete="${s.id}">Delete</button>
     </td></tr>`).join('') || '<tr><td colspan="6" class="muted">None yet.</td></tr>';
 }
@@ -1034,6 +1037,9 @@ $('sf').onsubmit = async (e) => {
     let msg = r.created
       ? `Added "${r.spot.name}". It's live: it can come up in any daily puzzle that isn't set yet.`
       : `Saved "${r.spot.name}".`;
+    if (r.near?.length) {
+      msg += ` Heads up: its pin is ${r.near.map((n) => `${n.meters} m from "${n.name}"`).join(' and ')}. If that's the same place, delete one of them.`;
+    }
     if (r.rescoreDays?.length) {
       msg += ` The pin moved and this spot is in the puzzle for ${r.rescoreDays.map(fmtDate).join(' and ')}: open that day on the Leaderboard tab and click Re-score.`;
     }

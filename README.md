@@ -67,6 +67,8 @@ The **Add spots** tab on `/admin` adds a spot without the spreadsheet. You pick 
 
 These spots are saved in Redis (`spots:added`), not in `data/locations.json`. The server merges the two lists, so new spots go live right away without a redeploy, and rebuilding from the spreadsheet never touches them. The tab can also edit and delete them, and download a JSON backup. A spot can't be deleted while it's in yesterday's, today's or a future day's puzzle.
 
+Admin spots are usually copied into the spreadsheet later. When the spreadsheet has a spot with the **same name** (case, spacing and curly quotes are ignored), the spreadsheet version takes over: the admin copy leaves the pool, days that already used it still work, and the tab marks it safe to delete. The tab also flags any admin spot whose pin is within 20 m of another spot, in case the same place was saved under a different name.
+
 Uploading needs an R2 API token (Object Read & Write on the bucket) in Vercel's environment variables: `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, and optionally `R2_BUCKET` (default `guess-cornell-photos`). When you run locally without these, uploads go to `panos/admin/` instead.
 
 ## Tuning
