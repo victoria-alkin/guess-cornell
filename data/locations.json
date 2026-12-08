@@ -892,5 +892,64 @@
     "funFact": "Beneath Statler Hall sits a climate-controlled cellar and wine library housing thousands of bottles covering over 80 years of winemaking, used for the school's famous beverage management classes.",
     "difficulty": 4,
     "indoor": true
+  },
+  {
+    "id": "7b240b4e135a3337",
+    "name": "Weill Hall Courtyard",
+    "lat": 42.4465265,
+    "lng": -76.4777969,
+    "image": "7b240b4e135a3337.jpg",
+    "difficulty": 7,
+    "indoor": false
+  },
+  {
+    "id": "dc68ac74637c77d0",
+    "name": "Biotechnology Building G10",
+    "lat": 42.4466638,
+    "lng": -76.4785104,
+    "image": "dc68ac74637c77d0.jpg",
+    "funFact": "Despite being the largest building on the Biological Sciences Quadrangle, it has never been named after a donor, leaving it with its purely functional \"Biotechnology Building\" title.",
+    "difficulty": 7,
+    "indoor": true
+  },
+  {
+    "id": "977c7688d0a0b1e8",
+    "name": "Biotechnology Building",
+    "lat": 42.4465418,
+    "lng": -76.4786376,
+    "image": "977c7688d0a0b1e8.jpg",
+    "funFact": "Because lab buildings constantly vent air through fume hoods, they are notorious energy hogs; however, a major ventilation and HVAC retrofit completed in recent years slashed the building's energy costs by roughly $670,000 a year.",
+    "difficulty": 6,
+    "indoor": false
+  },
+  {
+    "id": "b35cdccbb2984a4e",
+    "name": "Teagle Hall",
+    "lat": 42.4455763,
+    "lng": -76.4792528,
+    "image": "b35cdccbb2984a4e.jpg",
+    "funFact": "Tucked inside alongside the pools and weight rooms are indoor rowing tanks, allowing Cornell's crew teams to practice their stroke mechanics year-round when Cayuga Lake freezes over.",
+    "difficulty": 3,
+    "indoor": true
+  },
+  {
+    "id": "bb36f2e2fb59f587",
+    "name": "Teagle Hall Stairs",
+    "lat": 42.4456355,
+    "lng": -76.4791365,
+    "image": "bb36f2e2fb59f587.jpg",
+    "funFact": "A bronze statue of Cornell's mascot, Touchdown the Bear, sits right outside the side of Teagle Hall, making it a popular pre-game photo spot on Campus Road.",
+    "difficulty": 6,
+    "indoor": true
+  },
+  {
+    "id": "e41f41a0d5cb6219",
+    "name": "Baker Flagpole",
+    "lat": 42.4475488,
+    "lng": -76.4879377,
+    "image": "e41f41a0d5cb6219.jpg",
+    "funFact": "Standing at the base of Libe Slope on West Campus, the flagpole isn't just a standalone marker, it's an official piece of the War Memorial connecting Lyon and McFaddin Halls, which honors Cornellians who died in World War I.",
+    "difficulty": 3,
+    "indoor": false
   }
 ]
