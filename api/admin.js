@@ -11,7 +11,9 @@
 //   POST { action: 'removeScore', date, player }
 //   POST { action: 'rename', player, name }
 //   POST { action: 'clearName', player }
-//   POST { action: 'setDay', date, ids: [5 location ids] }
+//   POST { action: 'setDay', date, ids: [5 location ids], starts? }
+//                                                  starts: { [id]: { mode: 'random' | 'fixed' | 'half', yaw } },
+//                                                  that day's start directions (default: each spot's own)
 //   POST { action: 'hide' | 'unhide', date, player }  -> off that day's leaderboard for everyone but them
 //   POST { action: 'setPublicName', date, player, name } / { action: 'clearPublicName', date, player }
 //                                                      -> the name everyone but them sees that day
@@ -29,7 +31,7 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypt
 import { distanceMeters, scoreForDistance } from '../public/js/scoring.js';
 import {
   ADDED_SPOTS_KEY, addDays, addedLocations, allLocations, buildingKey, dailyLocations, isDate, locationSets,
-  puzzleNumber, ROUNDS_PER_DAY, todayDate,
+  puzzleNumber, ROUNDS_PER_DAY, startsKey, todayDate,
 } from './_lib/daily.js';
 import { jpegSize, photoStorage, savePhoto } from './_lib/photos.js';
 import { cleanName, error, isPlayerId, json, readJson, route } from './_lib/http.js';
@@ -136,7 +138,7 @@ export const POST = route(async (request) => {
       await redis('HDEL', `publicnames:${body.date}`, body.player);
       return json({ ok: true });
     }
-    case 'setDay': return setDay(body.date, body.ids);
+    case 'setDay': return setDay(body.date, body.ids, body.starts);
     case 'rescore': return rescore(body.date, body.apply === true);
     case 'saveSpot': return saveSpot(body);
     case 'deleteSpot': return deleteSpot(body.id);
@@ -185,10 +187,12 @@ async function puzzles() {
   for (let i = -DAYS_BACK; i <= DAYS_AHEAD; i++) dates.push(addDays(today, i));
   const stored = await pipeline(dates.map((d) => ['GET', `day:${d}`]));
   const counts = await pipeline(dates.map((d) => ['ZCARD', `lb:${d}`]));
+  const starts = await pipeline(dates.map((d) => ['GET', startsKey(d)]));
   const days = dates.map((date, i) => ({
     date,
     number: puzzleNumber(date),
     ids: stored[i] ? JSON.parse(stored[i]) : null,
+    starts: starts[i] ? JSON.parse(starts[i]) : {},
     players: Number(counts[i]) || 0,
   }));
   // Admin copies the spreadsheet has replaced are listed too (so past days still
@@ -203,7 +207,7 @@ async function puzzles() {
   return json({ today, rounds: ROUNDS_PER_DAY, days, spots });
 }
 
-async function setDay(date, ids) {
+async function setDay(date, ids, starts = {}) {
   if (!isDate(date)) return error('Missing or invalid date.');
   if (date < todayDate()) return error("That day has already passed.");
   const known = new Set((await allLocations()).map((l) => l.id));
@@ -211,8 +215,23 @@ async function setDay(date, ids) {
     || !ids.every((id) => known.has(id))) {
     return error(`Pick ${ROUNDS_PER_DAY} different spots.`);
   }
+  // Start directions for this day, for spots in it (dropped spots lose theirs).
+  if (starts === null || typeof starts !== 'object' || Array.isArray(starts)) return error('Invalid start directions.');
+  const dayStarts = {};
+  for (const [id, start] of Object.entries(starts)) {
+    if (!ids.includes(id)) continue;
+    const mode = start?.mode;
+    if (mode === 'random') { dayStarts[id] = { mode }; continue; }
+    const yaw = Number(start?.yaw);
+    if ((mode !== 'fixed' && mode !== 'half') || start.yaw == null || !Number.isFinite(yaw)) {
+      return error('Invalid start direction.');
+    }
+    dayStarts[id] = { mode, yaw: normalYaw(yaw) };
+  }
   await redis('SET', `day:${date}`, JSON.stringify(ids), 'EX', DAY_KEY_TTL);
-  return json({ date, ids });
+  if (Object.keys(dayStarts).length) await redis('SET', startsKey(date), JSON.stringify(dayStarts), 'EX', DAY_KEY_TTL);
+  else await redis('DEL', startsKey(date));
+  return json({ date, ids, starts: dayStarts });
 }
 
 // Games keep the pin they were scored against, so after a pin moves in

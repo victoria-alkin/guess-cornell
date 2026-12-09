@@ -165,6 +165,19 @@
           <div>
             <h2 id="pv-name" style="margin:0 0 2px"></h2>
             <div class="muted" id="pv-meta"></div>
+            <div class="field" style="margin-top:10px"><span class="label">Opens facing on this day</span>
+              <select id="pv-start">
+                <option value="">The spot's usual direction</option>
+                <option value="random">Any direction (random each time)</option>
+                <option value="half">The half around one direction</option>
+                <option value="fixed">Exactly one direction</option>
+              </select>
+              <div class="row" id="pv-start-row" style="margin-top:6px" hidden>
+                <button type="button" class="ghost small" id="pv-use-view">Use the view shown now</button>
+                <button type="button" class="ghost small" id="pv-look">Look there</button>
+              </div>
+              <div class="muted" id="pv-start-label" style="margin-top:4px"></div>
+            </div>
             <div id="pmap" style="margin-top:8px"></div>
             <div class="fact" id="pv-fact"></div>
           </div>
@@ -673,7 +686,7 @@ function renderDays() {
     const names = d.ids ? d.ids.map((id) => spotById(id)?.name || `(missing spot ${id})`) : null;
     return `<div class="day${isToday ? ' today' : ''}">
       <h3><span>${fmtDate(d.date)}${isToday ? ' · today' : ''}</span><span class="muted">#${d.number}</span></h3>
-      ${names ? `<ol>${names.map((n) => `<li>${esc(n)}</li>`).join('')}</ol>` : `<p class="muted">${past ? 'No puzzle stored.' : 'Not set: will be picked automatically.'}</p>`}
+      ${names ? `<ol>${names.map((n, i) => `<li>${esc(n)}${d.starts?.[d.ids[i]] ? ` <span class="muted">(${esc(startText(d.starts[d.ids[i]], true))})</span>` : ''}</li>`).join('')}</ol>` : `<p class="muted">${past ? 'No puzzle stored.' : 'Not set: will be picked automatically.'}</p>`}
       <div class="row" style="justify-content:space-between">
         <span class="muted">${d.players ? `${d.players} finished` : ''}</span>
         ${past ? '' : `<button class="small${isToday ? ' ghost' : ''}" data-edit="${d.date}">${d.ids ? 'Change' : 'Set'}</button>`}
@@ -689,7 +702,7 @@ $('days').onclick = (e) => {
   const b = e.target.closest('button[data-edit]');
   if (!b) return;
   const day = P.days.find((d) => d.date === b.dataset.edit);
-  editing = { date: day.date, picks: [...(day.ids || [])] };
+  editing = { date: day.date, picks: [...(day.ids || [])], starts: { ...(day.starts || {}) }, round: 0 };
   $('preview').hidden = true;
   renderEditor();
   $('editor').scrollIntoView({ behavior: 'smooth' });
@@ -719,7 +732,9 @@ function renderEditor() {
     const s = spotById(id);
     return `<li><span class="n">${i + 1}</span><span class="name">${esc(s.name)}
       <span class="tag${s.indoor === false ? ' out' : ''}">${s.indoor ? 'indoor' : 'outdoor'}</span>
-      <span class="tag">rating ${s.difficulty ?? '?'}</span>${s.funFact ? '' : ' <span class="tag warn">no fun fact</span>'}</span>
+      <span class="tag">rating ${s.difficulty ?? '?'}</span>${s.funFact ? '' : ' <span class="tag warn">no fun fact</span>'}
+      ${editing.starts[id] ? `<span class="tag">${esc(startText(editing.starts[id], true))}</span>` : ''}</span>
+      <button class="ghost small" data-face="${i}" title="Choose which way this round opens facing on this day">Direction</button>
       <button class="ghost small" data-move="${i}" data-dir="-1" ${i === 0 ? 'disabled' : ''}>↑</button>
       <button class="ghost small" data-move="${i}" data-dir="1" ${i === editing.picks.length - 1 ? 'disabled' : ''}>↓</button>
       <button class="ghost small" data-drop="${i}">Remove</button></li>`;
@@ -752,6 +767,13 @@ function renderEditor() {
 $('picked').onclick = (e) => {
   const mv = e.target.closest('button[data-move]');
   const dr = e.target.closest('button[data-drop]');
+  const face = e.target.closest('button[data-face]');
+  if (face) { // open that round's preview, where the direction is chosen
+    $('preview').hidden = false;
+    openPreview(Number(face.dataset.face));
+    $('preview').scrollIntoView({ behavior: 'smooth' });
+    return;
+  }
   if (mv) {
     const i = Number(mv.dataset.move), j = i + Number(mv.dataset.dir);
     [editing.picks[i], editing.picks[j]] = [editing.picks[j], editing.picks[i]];
@@ -797,12 +819,14 @@ $('spot-rows').onclick = (e) => {
 
 $('save').onclick = async () => {
   const day = P.days.find((d) => d.date === editing.date);
-  const list = editing.picks.map((id, i) => `${i + 1}. ${spotById(id).name}`).join('\n');
+  const list = editing.picks.map((id, i) => `${i + 1}. ${spotById(id).name}`
+    + (editing.starts[id] ? ` (${startText(editing.starts[id], true)})` : '')).join('\n');
   let msg = `Set ${fmtDate(editing.date)} to:\n\n${list}`;
   if (editing.date === P.today) msg = `WARNING: this changes TODAY's live puzzle${day.players ? ` (${day.players} already finished)` : ''}.\n\n${msg}`;
   if (!confirm(msg)) return;
   try {
-    await api('POST', { action: 'setDay', date: editing.date, ids: editing.picks });
+    const starts = Object.fromEntries(editing.picks.filter((id) => editing.starts[id]).map((id) => [id, editing.starts[id]]));
+    await api('POST', { action: 'setDay', date: editing.date, ids: editing.picks, starts });
     flash($('editor-msg'), `Saved ${fmtDate(editing.date)}.`);
     await loadPuzzles();
   } catch (err) { flash($('editor-msg'), err.message, false); }
@@ -813,21 +837,67 @@ $('save').onclick = async () => {
 let viewer = null, pmap = null, pmarker = null;
 $('preview-btn').onclick = () => { $('preview').hidden = false; openPreview(0); };
 
+// Start directions: yaw in degrees as in the viewer (0 = middle of the photo, increasing to the right).
+function startText(start, short = false) {
+  if (!start) return '';
+  if (start.mode === 'random') return short ? 'opens: any direction' : 'Opens facing any direction (random each time).';
+  if (start.mode === 'fixed') return short ? `opens: ${start.yaw}°` : `Always opens facing ${start.yaw}°.`;
+  return short ? `opens: half around ${start.yaw}°`
+    : `Opens facing somewhere from ${start.yaw - 90}° to ${start.yaw + 90}°, centred on ${start.yaw}°.`;
+}
+function usualStart(s) {
+  if (s.startYaw != null) return { mode: 'fixed', yaw: s.startYaw };
+  if (s.startYawRange) return { mode: 'half', yaw: (s.startYawRange[0] + s.startYawRange[1]) / 2 };
+  return { mode: 'random' };
+}
+function startYawFor(start) {
+  if (start.mode === 'fixed') return start.yaw;
+  if (start.mode === 'half') return start.yaw - 90 + Math.random() * 180;
+  return Math.random() * 360 - 180;
+}
+function updatePreviewStart() {
+  const id = editing.picks[editing.round];
+  const own = editing.starts[id];
+  $('pv-start').value = own ? own.mode : '';
+  $('pv-start-row').hidden = !own || own.mode === 'random';
+  $('pv-start-label').textContent = own
+    ? `${startText(own)} On ${fmtDate(editing.date)} only. Click "Save this day" to keep it.`
+    : `Usually: ${startText(usualStart(spotById(id))).toLowerCase()}`;
+}
+$('pv-start').onchange = () => {
+  const id = editing.picks[editing.round];
+  const mode = $('pv-start').value;
+  if (!mode) delete editing.starts[id];
+  else if (mode === 'random') editing.starts[id] = { mode };
+  else editing.starts[id] = { mode, yaw: editing.starts[id]?.yaw ?? yawRound(viewer.getYaw()) };
+  updatePreviewStart(); renderEditor();
+};
+$('pv-use-view').onclick = () => {
+  const id = editing.picks[editing.round];
+  if (!editing.starts[id] || editing.starts[id].mode === 'random') return;
+  editing.starts[id].yaw = yawRound(viewer.getYaw());
+  updatePreviewStart(); renderEditor();
+};
+$('pv-look').onclick = () => {
+  const start = editing.starts[editing.picks[editing.round]];
+  if (viewer && start?.yaw != null) viewer.lookAt(0, start.yaw, 100);
+};
+
 function openPreview(i) {
   if (!editing.picks.length) { $('preview').hidden = true; return; }
   i = Math.min(i, editing.picks.length - 1);
+  editing.round = i;
   $('preview-tabs').innerHTML = editing.picks.map((_, j) =>
     `<button class="ghost small${j === i ? '' : ''}" data-round="${j}" style="${j === i ? 'background:var(--red);color:#fff;border-color:var(--red)' : ''}">Round ${j + 1}</button>`).join('');
   const s = spotById(editing.picks[i]);
   $('pv-name').textContent = s.name;
-  $('pv-meta').textContent = `${s.indoor ? 'Indoor' : 'Outdoor'} · rating ${s.difficulty ?? '?'}`
-    + (s.startYawRange ? ` · opens facing ${s.startYawRange[0]}° to ${s.startYawRange[1]}°` : '');
+  $('pv-meta').textContent = `${s.indoor ? 'Indoor' : 'Outdoor'} · rating ${s.difficulty ?? '?'}`;
   $('pv-fact').textContent = s.funFact || '(no fun fact)';
+  updatePreviewStart();
   if (viewer) viewer.destroy();
-  const r = s.startYawRange;
   viewer = pannellum.viewer('pano', {
     type: 'equirectangular', panorama: `/photos/${s.image}`, autoLoad: true, showZoomCtrl: false, hfov: 100,
-    yaw: s.startYaw ?? (r ? r[0] + Math.random() * (r[1] - r[0]) : 0),
+    yaw: startYawFor(editing.starts[s.id] || usualStart(s)), // as the game would open it that day
     hotSpots: decorMod ? decorMod.decorHotSpots(s.image, editing.date) : [], // turkeys, on that day only
   });
   if (!pmap) {

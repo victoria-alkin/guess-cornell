@@ -3,7 +3,7 @@
 // reload resumes where they left off and a finished puzzle can't be replayed.
 
 import {
-  dailyLocations, loadGame, nextResetAt, puzzleNumber, todayDate, totalPoints,
+  dailyLocations, dayStarts, loadGame, nextResetAt, puzzleNumber, startFor, todayDate, totalPoints,
 } from './_lib/daily.js';
 import { isPlayerId, json, route } from './_lib/http.js';
 import { publicPromo, refreshResult } from './_lib/promo.js';
@@ -12,13 +12,16 @@ export const GET = route(async (request) => {
   const player = new URL(request.url).searchParams.get('player');
   const date = todayDate();
   const locations = await dailyLocations(date);
-  const game = isPlayerId(player) ? await loadGame(date, player) : { results: [] };
+  const [game, starts] = await Promise.all([
+    isPlayerId(player) ? loadGame(date, player) : { results: [] },
+    dayStarts(date), // start directions picked on /admin for today
+  ]);
 
   return json({
     date,
     number: puzzleNumber(date),
     nextPuzzleAt: nextResetAt(),
-    rounds: locations.map((l) => ({ image: l.image ?? null, startYaw: l.startYaw ?? null, startYawRange: l.startYawRange ?? null })),
+    rounds: locations.map((l) => ({ image: l.image ?? null, ...startFor(l, starts[l.id]) })),
     results: game.results,
     finished: locations.length > 0 && game.results.length >= locations.length,
     total: totalPoints(game),

@@ -305,6 +305,25 @@ export async function dailyLocations(date) {
   return ids.map((id) => byId.get(id)).filter(Boolean);
 }
 
+// ---------- Start directions set for one day ----------
+// Set on /admin. Stored by spot id as { mode: 'random' | 'fixed' | 'half', yaw },
+// and used in place of the spot's own start direction on that day only.
+
+export const startsKey = (date) => `daystart:${date}`;
+
+export async function dayStarts(date) {
+  const stored = await redis('GET', startsKey(date));
+  return stored ? JSON.parse(stored) : {};
+}
+
+/** The { startYaw, startYawRange } a round opens with: the day's choice, else the spot's own. */
+export function startFor(location, override) {
+  if (override?.mode === 'random') return { startYaw: null, startYawRange: null };
+  if (override?.mode === 'fixed') return { startYaw: override.yaw, startYawRange: null };
+  if (override?.mode === 'half') return { startYaw: null, startYawRange: [override.yaw - 90, override.yaw + 90] };
+  return { startYaw: location.startYaw ?? null, startYawRange: location.startYawRange ?? null };
+}
+
 // ---------- Player progress ----------
 
 const gameKey = (date, player) => `game:${date}:${player}`;
