@@ -263,6 +263,7 @@ const NAMED_BUILDINGS = {
   'baker laboratory': ['baker laboratory'], // the lecture halls, outside and the path outside
   clark: ['clark hall', 'clark atrium'], // the Bethe rooms and the atrium
   'uris hall': ['uris hall', 'uris g01'], // Rusty's and the G01 lecture hall (not Uris Library)
+  'alice cook': ['alice cook', 'cook dining'], // Cook Dining Hall is inside Alice Cook House
 };
 
 export function buildingKey(l) {

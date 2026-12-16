@@ -65,6 +65,7 @@ FACT_OVERRIDES = {
     "uris hall g26": "A major structural scare in 1974 nearly led to Uris Hall's donor pulling $1 million, and its slow-rusting exterior caused years of costly window damage.",
     "stimson hall 3rd floor": "The building was funded by Dean Sage, but named after Dr. Lewis A. Stimson, who helped establish Cornell's medical college.",
     "bethe seminar room - clark hall": "When the building was dedicated in 1965, students were so appalled by its boxy, concrete-panel design that they protested its opening by dropping a giant banner reading \"MEDIOCRE\" right behind the university president during his opening speech.",
+    "forest home falls": "This used to power an entire industrial village. Throughout the 1800s, this stretch of Fall Creek, then called \"Free Hollow\", was packed with water-powered mills. Water diverted at this exact dam powered grist mills, sawmills, a woolen mill, a tannery, a gunpowder mill, and even a telescope factory.",
 }
 
 # Titles with typos in the spreadsheet, by title (lowercase): the name players see.

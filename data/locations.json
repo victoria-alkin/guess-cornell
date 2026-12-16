@@ -951,5 +951,105 @@
     "funFact": "Standing at the base of Libe Slope on West Campus, the flagpole isn't just a standalone marker, it's an official piece of the War Memorial connecting Lyon and McFaddin Halls, which honors Cornellians who died in World War I.",
     "difficulty": 3,
     "indoor": false
+  },
+  {
+    "id": "e1dc5aff8c7e0439",
+    "name": "Biotechnology Building Atrium",
+    "lat": 42.4465576,
+    "lng": -76.478367,
+    "image": "e1dc5aff8c7e0439.jpg",
+    "funFact": "Spanning 173,937 gross square feet across four stories and 17 structural bays, it is the largest of the three buildings on the Biological Sciences Quadrangle.",
+    "difficulty": 6,
+    "indoor": true
+  },
+  {
+    "id": "9f00bfbfd662dfec",
+    "name": "Behind Alice Cook House",
+    "lat": 42.4488525,
+    "lng": -76.4901203,
+    "image": "9f00bfbfd662dfec.jpg",
+    "funFact": "When it opened in August 2004, Cook House became the very first LEED-certified residence hall in New York State, featuring a vegetated \"green roof\" planted with grasses to insulate the building and cut down on stormwater runoff.",
+    "difficulty": 3,
+    "indoor": false
+  },
+  {
+    "id": "cb87da2db57e0c18",
+    "name": "Carl Becker House",
+    "lat": 42.4482357,
+    "lng": -76.4899193,
+    "image": "cb87da2db57e0c18.jpg",
+    "funFact": "Its namesake, Carl Lotus Becker (1873–1945), was a celebrated Cornell historian who famously defined a Cornellian as someone who lives by \"freedom and responsibility\".",
+    "difficulty": 3,
+    "indoor": false
+  },
+  {
+    "id": "f7c4d99e6d7e4588",
+    "name": "Carl Becker House Stairs",
+    "lat": 42.4484381,
+    "lng": -76.4897165,
+    "image": "f7c4d99e6d7e4588.jpg",
+    "funFact": "The house crest features Clio, the Greek muse of history, alongside a woodcut of a medieval walled city, a visual nod to Becker’s most famous book, \"The Heavenly City of the Eighteenth-Century Philosophers\".",
+    "difficulty": 5,
+    "indoor": false
+  },
+  {
+    "id": "a7cfd1baae4542cb",
+    "name": "North Campus Path",
+    "lat": 42.4525606,
+    "lng": -76.4751974,
+    "image": "a7cfd1baae4542cb.jpg",
+    "funFact": "Spot the Deer!",
+    "difficulty": 6,
+    "indoor": false
+  },
+  {
+    "id": "5fa5c227351d1a48",
+    "name": "Fuertes Observatory",
+    "lat": 42.4526617,
+    "lng": -76.4745227,
+    "image": "5fa5c227351d1a48.jpg",
+    "funFact": "It is actually Cornell’s fifth observatory. Completed in 1917 on a grassy knoll above Beebe Lake, Fuertes Observatory replaced a string of earlier campus observatories. One predecessor, a three-domed brick building, was torn down specifically to make room for Barton Hall.",
+    "difficulty": 3,
+    "indoor": false
+  },
+  {
+    "id": "e3985d49a4d1e608",
+    "name": "Sackett Footbridge",
+    "lat": 42.4517818,
+    "lng": -76.473137,
+    "image": "e3985d49a4d1e608.jpg",
+    "funFact": "Before swimming in Beebe Lake was banned decades ago, the deep water directly beneath the 35-foot-high stone arch was Cornell’s official swimming area, and you can still spot two rusted iron supports below the bridge where a pair of diving boards used to be mounted.",
+    "difficulty": 6,
+    "indoor": false
+  },
+  {
+    "id": "658b873cf7fb236a",
+    "name": "Beebe Lake Paths",
+    "lat": 42.4515904,
+    "lng": -76.4729597,
+    "image": "658b873cf7fb236a.jpg",
+    "funFact": "According to long-standing Cornell folklore, if you walk the full 1-mile loop around Beebe Lake with someone, the two of you are destined to get married.",
+    "difficulty": 7,
+    "indoor": false
+  },
+  {
+    "id": "0d0273228c4bc686",
+    "name": "Forest Home Falls",
+    "lat": 42.4526947,
+    "lng": -76.4731556,
+    "image": "0d0273228c4bc686.jpg",
+    "funFact": "This used to power an entire industrial village. Throughout the 1800s, this stretch of Fall Creek, then called \"Free Hollow\", was packed with water-powered mills. Water diverted at this exact dam powered grist mills, sawmills, a woolen mill, a tannery, a gunpowder mill, and even a telescope factory.",
+    "difficulty": 7,
+    "indoor": false
+  },
+  {
+    "id": "b545f9e3b48afa4c",
+    "name": "Martin Y. Tang Welcome Center",
+    "lat": 42.4521251,
+    "lng": -76.4803458,
+    "image": "b545f9e3b48afa4c.jpg",
+    "funFact": "This is where every campus tour starts!",
+    "difficulty": 6,
+    "indoor": true
   }
 ]
