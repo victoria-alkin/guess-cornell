@@ -29,7 +29,7 @@ export const newYearDayRounds = (day) => newYearRounds().filter((r) => r.day ===
 /** What a browser may see before guessing: the photo and how to show it, no answers. */
 export function publicRound(r) {
   const out = { image: r.image, kind: r.kind };
-  for (const k of ['haov', 'vaov', 'startYaw', 'depth', 'strength', 'focus']) if (r[k] != null) out[k] = r[k];
+  for (const k of ['haov', 'vaov', 'px', 'startYaw', 'depth', 'strength', 'focus']) if (r[k] != null) out[k] = r[k];
   return out;
 }
 

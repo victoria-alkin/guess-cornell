@@ -128,10 +128,15 @@ $('pano').addEventListener('pointerdown', hideLookHint);
 
 let panoFit = null; // the current panorama's widest zoom, for window resizes
 let panoFlat = false; // a flat photo shown as a panorama (it zooms in further)
+const START_SHOW = 2 / 3; // how much of a photo a closer first view shows, each way
+const PLENTY_SHOWN = 0.5; // a first view showing at most this much of the photo one way has room enough
+const MAX_STRETCH = 1.25; // how far the first view may enlarge the photo's pixels
+// The closest zoom allowed, given the widest: flat photos zoom in further.
+const closestHfov = (widest) => Math.min(panoFlat ? widest / 3 : 30, widest / 2);
 addEventListener('resize', () => {
   if (!viewer || !panoFit) return;
   const w = panoFit();
-  viewer.setHfovBounds([Math.min(panoFlat ? w / 3 : 30, w), w]);
+  viewer.setHfovBounds([closestHfov(w), w]);
   if (viewer.getHfov() > w) viewer.setHfov(w, false);
 });
 
@@ -153,25 +158,37 @@ function showPhoto(r, token) {
     // Panoramas, and flat photos shown the same way. The widest zoom is the one
     // that fills the screen with no empty edges (so the photo's height fits a
     // short panorama, and the screen never sees past a flat photo's sides).
-    // Pitch and yaw stop at its edges. Flat photos start a bit closer, so
-    // there's room to drag both ways.
+    // Pitch and yaw stop at its edges. Panoramas start at the widest zoom and
+    // flat photos a bit closer. If that leaves little to drag either way, the
+    // view starts closer still, showing about two thirds of the photo each way,
+    // but never so close that the photo goes soft. Photos that already have a
+    // long way to drag in one direction (like the full circle) keep their start.
     const flat = r.kind !== 'pano';
-    const fit = () => {
-      const el = $('pano'), aspect = el.clientWidth / Math.max(1, el.clientHeight);
-      const rad = Math.PI / 180;
-      return Math.min(110, r.haov, 2 * Math.atan(Math.tan((r.vaov / 2) * rad) * aspect) / rad);
-    };
+    panoFlat = flat;
+    const rad = Math.PI / 180;
+    const el = $('pano');
+    const aspect = () => el.clientWidth / Math.max(1, el.clientHeight);
+    const hfovForVfov = (v) => 2 * Math.atan(Math.tan((v / 2) * rad) * aspect()) / rad;
+    const vfovForHfov = (h) => 2 * Math.atan(Math.tan((h / 2) * rad) / aspect()) / rad;
+    const fit = () => Math.min(110, r.haov, hfovForVfov(r.vaov));
     const widest = fit();
+    let start = flat ? widest * 0.8 : widest;
+    const shown = Math.min(start / r.haov, vfovForHfov(start) / r.vaov); // of the photo, on the roomier axis
+    if (shown > PLENTY_SHOWN) {
+      start = Math.min(widest, r.haov * START_SHOW, hfovForVfov(r.vaov * START_SHOW));
+      // One photo pixel may cover at most MAX_STRETCH screen pixels.
+      if (r.px) start = Math.max(start, (el.clientWidth * r.haov) / (r.px * MAX_STRETCH));
+      start = Math.min(start, widest);
+    }
     viewer = pannellum.viewer('pano', {
       type: 'equirectangular', panorama: src, autoLoad: true, showControls: false,
       haov: r.haov, vaov: r.vaov, vOffset: 0,
-      hfov: flat ? widest * 0.8 : widest, minHfov: Math.min(flat ? widest / 3 : 30, widest), maxHfov: widest,
+      hfov: start, minHfov: Math.min(closestHfov(widest), start), maxHfov: widest,
       minPitch: -r.vaov / 2, maxPitch: r.vaov / 2,
       ...(r.haov < 360 ? { minYaw: -r.haov / 2, maxYaw: r.haov / 2 } : {}),
       yaw: r.startYaw ?? 0, pitch: 0,
     });
     panoFit = fit;
-    panoFlat = flat;
     viewer.on('load', () => ready(flat ? 'the photo is bigger than your screen'
       : r.haov >= 360 ? "it's a full-circle panorama" : `it's a ${Math.round(r.haov)}° panorama`));
     viewer.on('error', () => { hideLoader(); });

@@ -89,7 +89,7 @@ def main():
         size = Image.open(photo).size
         out = {
             "id": digest, "name": entry["name"], "lat": entry["lat"], "lng": entry["lng"],
-            "day": entry["day"], "image": photo.name, "kind": entry["kind"],
+            "day": entry["day"], "image": photo.name, "px": size[0], "kind": entry["kind"],
             "yearFrom": entry["yearFrom"], "yearTo": entry.get("yearTo", entry["yearFrom"]),
             "funFact": entry.get("funFact"), "credit": entry["credit"], "source": entry["source"],
         }
