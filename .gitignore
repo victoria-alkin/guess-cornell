@@ -16,3 +16,6 @@ __pycache__/
 *.pyc
 
 .vercel
+
+# Local Python environment for depth maps (New Year edition)
+.depth-venv/

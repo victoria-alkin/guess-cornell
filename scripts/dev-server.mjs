@@ -68,6 +68,9 @@ createServer(async (req, res) => {
       const uploaded = path.join(ROOT, 'panos', 'admin', photo[1]);
       return await sendFile(res, existsSync(built) ? built : uploaded);
     }
+    // New Year edition prototype (local only): its rounds, answers included.
+    if (pathname === '/dev/newyear.json') return await sendFile(res, path.join(ROOT, 'data', 'newyear.json'));
+    if (pathname === '/newyear') return await sendFile(res, path.join(ROOT, 'public', 'newyear.html'));
     const rel = path.normalize(decodeURIComponent(pathname)).replace(/^([/\\])+/, '');
     let file = path.join(ROOT, 'public', rel);
     if (!file.startsWith(path.join(ROOT, 'public'))) return sendFile(res, '');

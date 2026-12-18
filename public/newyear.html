@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Guess Cornell: New Year's Edition (prototype)</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Special+Elite&display=swap">
+  <style>
+    :root {
+      --night: #0d1430; --night-2: #172046; --gold: #e8c46a; --gold-dark: #b8923a;
+      --cream: #f6ecd6; --sepia: #4a3426; --red: #b31b1b; --green: #1e8e3e;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: var(--night); color: var(--cream); }
+    .screen { position: fixed; inset: 0; display: none; }
+    .screen.active { display: block; }
+    h1, h2, .display { font-family: "Abril Fatface", Georgia, serif; font-weight: 400; letter-spacing: .01em; }
+    .type { font-family: "Special Elite", "Courier New", monospace; }
+    .btn {
+      font: 600 1rem/1 system-ui, sans-serif; border: 0; border-radius: 999px; padding: .85em 1.6em;
+      background: var(--gold); color: var(--night); cursor: pointer; transition: transform .1s, background .2s;
+    }
+    .btn:hover:not(:disabled) { background: #f3d384; }
+    .btn:active:not(:disabled) { transform: scale(.97); }
+    .btn:disabled { background: #6d7085; color: #c9cad6; cursor: not-allowed; }
+    .btn.ghost { background: transparent; color: var(--gold); border: 1.5px solid var(--gold); }
+
+    /* ---------- Intro ---------- */
+    #intro { display: none; place-items: center; text-align: center; padding: 24px;
+      background: radial-gradient(ellipse at 50% 30%, #24306a 0%, var(--night) 60%); }
+    #intro.active { display: grid; }
+    #sky { position: absolute; inset: 0; pointer-events: none; }
+    .intro-card { position: relative; max-width: 620px; }
+    .kicker { color: var(--gold); letter-spacing: .3em; text-transform: uppercase; font-size: .8rem; }
+    .intro-card h1 { font-size: clamp(2.4rem, 7vw, 4.4rem); margin: .15em 0 .1em; line-height: 1; color: #fff; }
+    .intro-card h1 em { font-style: normal; color: var(--gold); }
+    .countdown { font-size: clamp(1.2rem, 3.6vw, 1.8rem); color: var(--gold); margin: .6em 0 .8em; }
+    .countdown span { display: inline-block; min-width: 3.4ch; }
+    .intro-card p { line-height: 1.55; color: #dcd7c6; margin: .6em auto; max-width: 34em; }
+    .rules { display: flex; gap: 12px; justify-content: center; margin: 1.4em 0 1.6em; flex-wrap: wrap; }
+    .rule { background: rgba(255,255,255,.06); border: 1px solid rgba(232,196,106,.35); border-radius: 12px; padding: 10px 14px; font-size: .9rem; }
+    .rule b { display: block; color: var(--gold); font-size: 1.05rem; }
+    .proto { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 50; font-size: .75rem;
+      background: rgba(0,0,0,.55); color: #ffd27a; padding: 4px 10px; border-radius: 999px; pointer-events: none; }
+    @media (max-width: 600px) { .proto { left: auto; right: 10px; transform: none; } }
+
+    /* ---------- Round ---------- */
+    #view { position: absolute; inset: 0; background: #111; }
+    #view .pnlm-container { background: #111; }
+    #view-sepia { position: absolute; inset: 0; pointer-events: none;
+      box-shadow: inset 0 0 160px rgba(30, 18, 6, .55); }
+    .hud { position: absolute; top: 14px; left: 14px; display: flex; background: rgba(13,20,48,.82); border: 1px solid rgba(232,196,106,.35);
+      border-radius: 12px; overflow: hidden; z-index: 5; }
+    .hud div { padding: 6px 14px; }
+    .hud div + div { border-left: 1px solid rgba(255,255,255,.12); }
+    .hud small { display: block; font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+    .hud span { font-weight: 700; font-variant-numeric: tabular-nums; }
+    .hint { position: absolute; top: 14px; right: 14px; z-index: 5; background: rgba(13,20,48,.82); border-radius: 999px; padding: 7px 14px; font-size: .85rem;
+      border: 1px solid rgba(232,196,106,.35); transition: opacity .4s; }
+    .hint button { margin-left: 6px; font: inherit; color: var(--gold); background: none; border: 0; text-decoration: underline; cursor: pointer; padding: 0; }
+    .panel { position: absolute; right: 14px; bottom: 14px; width: min(400px, calc(100vw - 28px)); z-index: 6;
+      background: rgba(13,20,48,.92); border: 1px solid rgba(232,196,106,.45); border-radius: 16px; padding: 10px; box-shadow: 0 12px 34px rgba(0,0,0,.45); }
+    #guess-map { height: 210px; border-radius: 10px; transition: height .25s; }
+    .panel:hover #guess-map, .panel.big #guess-map { height: min(360px, 45vh); }
+    .year-row { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; margin: 10px 2px 8px; }
+    .year-out { font-family: "Abril Fatface", Georgia, serif; font-size: 2rem; color: var(--gold); min-width: 3.2ch; text-align: center; line-height: 1; }
+    .year-out.unset { color: #7d7f95; }
+    input[type=range] { width: 100%; accent-color: var(--gold); }
+    .ticks { display: flex; justify-content: space-between; font-size: .68rem; color: #9aa0bf; margin-top: -2px; }
+    .panel .btn { width: 100%; }
+    .need { text-align: center; font-size: .8rem; color: #aab0cf; margin-top: 6px; min-height: 1em; }
+
+    /* ---------- Result ---------- */
+    #result { background: var(--night); }
+    #result-map { position: absolute; inset: 0; }
+    .card { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); width: min(620px, calc(100vw - 24px)); z-index: 500;
+      background: var(--cream); color: var(--sepia); border-radius: 14px; padding: 16px 18px 14px; box-shadow: 0 14px 40px rgba(0,0,0,.45);
+      max-height: calc(100vh - 36px); overflow: auto; }
+    .card h2 { margin: 0 0 2px; font-size: 1.5rem; color: var(--sepia); }
+    .card .when { color: #8a6b4f; margin-bottom: 10px; }
+    .scores { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    .score-box { background: #fffaf0; border: 1px solid #e2d3b2; border-radius: 10px; padding: 8px 10px; }
+    .score-box small { display: block; font-size: .66rem; letter-spacing: .14em; text-transform: uppercase; color: #8a6b4f; }
+    .score-box b { font-size: 1.35rem; color: var(--red); font-variant-numeric: tabular-nums; }
+    .score-box .sub { font-size: .85rem; color: #6d5642; }
+    .bar { height: 5px; background: #eadfc6; border-radius: 3px; margin-top: 6px; overflow: hidden; }
+    .bar i { display: block; height: 100%; background: var(--red); border-radius: 3px; }
+    .fact { line-height: 1.5; margin: 0 0 8px; }
+    .fact b { color: var(--red); }
+    .credit { font-size: .75rem; color: #8a6b4f; margin: 0 0 12px; }
+    .credit a { color: inherit; }
+    .card .btn { background: var(--red); color: #fff; }
+    .card .btn:hover { background: #8c1515; }
+    .then { width: 100%; height: 120px; object-fit: cover; border-radius: 8px; margin-bottom: 10px; display: block; filter: sepia(.15); }
+    @media (min-width: 900px) { /* card on the left, map on the right */
+      .card { left: 18px; top: 18px; bottom: auto; transform: none; width: 440px; }
+    }
+
+    /* ---------- Summary ---------- */
+    #summary { display: none; place-items: center; overflow: auto; padding: 24px;
+      background: radial-gradient(ellipse at 50% 20%, #24306a 0%, var(--night) 65%); }
+    #summary.active { display: grid; }
+    .sum-card { position: relative; width: min(560px, 100%); text-align: center; }
+    .sum-card h1 { font-size: clamp(2rem, 6vw, 3.4rem); margin: 0; color: #fff; }
+    .total { font-family: "Abril Fatface", Georgia, serif; font-size: clamp(2.6rem, 9vw, 4.4rem); color: var(--gold); margin: .1em 0; }
+    .sum-list { list-style: none; padding: 0; margin: 1em 0 1.4em; text-align: left; background: rgba(255,255,255,.05); border: 1px solid rgba(232,196,106,.3); border-radius: 12px; }
+    .sum-list li { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 10px 14px; }
+    .sum-list li + li { border-top: 1px solid rgba(255,255,255,.08); }
+    .sum-list .meta { font-size: .8rem; color: #aab0cf; }
+    .sum-list .pts { grid-row: span 2; align-self: center; font-weight: 700; color: var(--gold); font-variant-numeric: tabular-nums; }
+
+    .pin { width: 22px; height: 22px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.5); }
+    .pin-guess { background: var(--red); }
+    .pin-actual { background: var(--green); }
+    @media (max-width: 600px) {
+      #guess-map { height: 150px; }
+      .hint { display: none; }
+      .card { bottom: 8px; }
+      .then { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="proto">Preview · admins only</div>
+
+  <section id="intro" class="screen active">
+    <canvas id="sky"></canvas>
+    <div class="intro-card">
+      <div class="kicker">Guess Cornell presents</div>
+      <h1>The <em>New Year's</em> Edition</h1>
+      <div class="countdown type">Goodbye <span>2026</span> · back to <span id="count-year">2026</span></div>
+      <p>Before we ring in 2027, take a trip through Cornell's past. Every photo here is real, from the Library of Congress, some taken more than 120 years ago.</p>
+      <p>Look around, then guess <b>where</b> on campus it was taken and <b>what year</b>.</p>
+      <div class="rules">
+        <div class="rule"><b>5,000</b>for the place</div>
+        <div class="rule"><b>5,000</b>for the year</div>
+        <div class="rule"><b id="rule-rounds">8</b>photos</div>
+      </div>
+      <button class="btn" id="start">Step back in time</button>
+    </div>
+  </section>
+
+  <section id="round" class="screen">
+    <div id="view"></div>
+    <div id="view-sepia"></div>
+    <div class="hud">
+      <div><small>Round</small><span id="hud-round">1 / 8</span></div>
+      <div><small>Score</small><span id="hud-score">0</span></div>
+    </div>
+    <div class="hint" id="hint"></div>
+    <div class="panel" id="panel">
+      <div id="guess-map"></div>
+      <div class="year-row">
+        <div class="year-out unset" id="year-out">????</div>
+        <div>
+          <input type="range" id="year" min="1865" max="2026" step="1" value="1945" aria-label="Year">
+          <div class="ticks"><span>1865</span><span>1900</span><span>1950</span><span>2000</span><span>2026</span></div>
+        </div>
+      </div>
+      <button class="btn" id="guess" disabled>Guess</button>
+      <div class="need" id="need">Drop a pin on the map and pick a year</div>
+    </div>
+  </section>
+
+  <section id="result" class="screen">
+    <div id="result-map"></div>
+    <div class="card">
+      <img class="then" id="r-thumb" alt="">
+      <h2 id="r-name"></h2>
+      <div class="when type" id="r-when"></div>
+      <div class="scores">
+        <div class="score-box"><small>Place</small><b id="r-loc-pts"></b><div class="sub" id="r-dist"></div><div class="bar"><i id="r-loc-bar"></i></div></div>
+        <div class="score-box"><small>Year</small><b id="r-year-pts"></b><div class="sub" id="r-year"></div><div class="bar"><i id="r-year-bar"></i></div></div>
+      </div>
+      <p class="fact" id="r-fact"></p>
+      <p class="credit" id="r-credit"></p>
+      <button class="btn" id="next">Next photo</button>
+    </div>
+  </section>
+
+  <section id="summary" class="screen">
+    <canvas id="sky2" style="position:absolute;inset:0;pointer-events:none"></canvas>
+    <div class="sum-card">
+      <div class="kicker">Back to the present</div>
+      <h1>Happy New Year!</h1>
+      <div class="total" id="s-total"></div>
+      <div class="type" id="s-out-of"></div>
+      <ul class="sum-list" id="s-list"></ul>
+      <button class="btn" id="again">Play again</button>
+    </div>
+  </section>
+
+  <script src="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script type="module" src="js/newyear.js"></script>
+</body>
+</html>

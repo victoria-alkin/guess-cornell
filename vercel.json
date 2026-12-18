@@ -2,13 +2,17 @@
   "outputDirectory": "public",
   "functions": {
     "api/*.js": {
-      "includeFiles": "data/locations.json"
+      "includeFiles": "data/*.json"
     }
   },
   "rewrites": [
     {
       "source": "/admin",
       "destination": "/admin.html"
+    },
+    {
+      "source": "/newyear",
+      "destination": "/newyear.html"
     },
     {
       "source": "/photos/:file",

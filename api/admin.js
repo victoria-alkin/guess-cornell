@@ -8,6 +8,7 @@
 //   GET  ?view=promo                            -> giveaways: numbers, plays so far, winners and claim codes
 //   GET  ?view=promoPreview&stage=...&n=...     -> data for previewing a giveaway screen in the game
 //                                                 (stage=showcase: the automatic player's winner screen)
+//   GET  ?view=newyear                          -> the New Year's edition rounds, answers included (its preview)
 //   POST { action: 'removeScore', date, player }
 //   POST { action: 'rename', player, name }
 //   POST { action: 'clearName', player }
@@ -28,6 +29,8 @@
 //   POST { action: 'deleteSpot', id }           -> removes a spot added here
 
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { distanceMeters, scoreForDistance } from '../public/js/scoring.js';
 import {
   ADDED_SPOTS_KEY, addDays, addedLocations, allLocations, buildingKey, dailyLocations, isDate, locationSets,
@@ -85,6 +88,7 @@ export const GET = route(async (request) => {
   if (view === 'promo') return json({ today: todayDate(), promos: (await promoStatus()).map(withExtra) });
   if (view === 'promoPreview') return promoPreview(params);
   if (view === 'added') return addedView();
+  if (view === 'newyear') return newYear();
   return error('Unknown view.');
 });
 
@@ -335,6 +339,16 @@ function nearby(spot, inPlay) {
 
 // Spots added here, newest first, each marked if the spreadsheet has taken it
 // over (same name) or if its pin is close to another spot's.
+// The New Year's edition (built by scripts/build_newyear.py). It holds the
+// answers, so for now only signed-in admins can load it.
+function newYear() {
+  try {
+    return json(JSON.parse(readFileSync(path.join(process.cwd(), 'data', 'newyear.json'), 'utf8')));
+  } catch {
+    return error("The New Year's edition isn't built yet (data/newyear.json).", 404);
+  }
+}
+
 async function addedView() {
   const { file, active, replaced } = await locationSets();
   const inPlay = [...file, ...active];

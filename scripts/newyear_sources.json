@@ -1,0 +1,182 @@
+[
+  {
+    "name": "Campus from McGraw Tower",
+    "raw": "6a14108u",
+    "kind": "pano",
+    "haov": 360,
+    "crop": [
+      0.002,
+      0.03,
+      0.994,
+      0.972
+    ],
+    "paint": [
+      [
+        0.657,
+        0.925,
+        0.706,
+        0.962
+      ],
+      [
+        0.968,
+        0.035,
+        0.998,
+        0.1
+      ]
+    ],
+    "lat": 42.44757,
+    "lng": -76.48504,
+    "yearFrom": 1902,
+    "funFact": "This is the view from the top of what was then called the Library Tower. It wasn't named McGraw Tower until the early 1960s. Its bells, a gift from Jennie McGraw, first rang on a temporary wooden frame at Cornell's opening in 1868, and moved up here when the tower was finished in 1891.",
+    "credit": "S. L. Sheldon, 1902. Library of Congress, Panoramic Photographs collection.",
+    "source": "https://www.loc.gov/item/2007661095/"
+  },
+  {
+    "name": "Arts Quad and Goldwin Smith Hall",
+    "raw": "6a11257u",
+    "kind": "pano",
+    "haov": 200,
+    "crop": [
+      0.012,
+      0.04,
+      0.99,
+      0.965
+    ],
+    "paint": [
+      [
+        0.928,
+        0.85,
+        0.982,
+        0.93
+      ]
+    ],
+    "lat": 42.4497,
+    "lng": -76.4846,
+    "yearFrom": 1909,
+    "funFact": "Goldwin Smith Hall, on the left, was only three years old here: it opened in 1906. It's named after Goldwin Smith, an English historian who was one of Cornell's first professors.",
+    "credit": "Haines Photo Co., 1909. Library of Congress, Panoramic Photographs collection.",
+    "source": "https://www.loc.gov/item/2007661165/"
+  },
+  {
+    "name": "Sibley Hall from the Arts Quad",
+    "raw": "6a11178u",
+    "kind": "pano",
+    "haov": 146,
+    "crop": [
+      0.005,
+      0.03,
+      0.993,
+      0.96
+    ],
+    "paint": [
+      [
+        0.918,
+        0.855,
+        0.978,
+        0.935
+      ]
+    ],
+    "lat": 42.45,
+    "lng": -76.4842,
+    "yearFrom": 1909,
+    "funFact": "Sibley Hall was built in three pieces: the west wing around 1870, a matching east wing in 1894, and the domed middle in 1902 to join them. The dome first held a 922-seat auditorium. Back then it was the home of mechanical engineering; architecture moved in in 1959.",
+    "credit": "Haines Photo Co., 1909. Library of Congress, Panoramic Photographs collection.",
+    "source": "https://www.loc.gov/item/2007661151/"
+  },
+  {
+    "name": "The original Roberts Hall, Ag Quad",
+    "raw": "6a11443u",
+    "kind": "pano",
+    "haov": 117,
+    "crop": [
+      0.008,
+      0.045,
+      0.86,
+      0.925
+    ],
+    "paint": [
+      [
+        0.893,
+        0.855,
+        0.968,
+        0.94
+      ]
+    ],
+    "lat": 42.4489,
+    "lng": -76.4786,
+    "yearFrom": 1909,
+    "funFact": "The building in the middle is the original Roberts Hall, finished in 1906 for the new State College of Agriculture. It and Stone Hall were torn down in the late 1980s, and today's Roberts and Kennedy Halls were built in their place.",
+    "credit": "Haines Photo Co., 1909. Library of Congress, Panoramic Photographs collection.",
+    "source": "https://www.loc.gov/item/2007661272/"
+  },
+  {
+    "name": "Stimson Hall",
+    "raw": "2025671802",
+    "kind": "photo",
+    "crop": [
+      0.03,
+      0.03,
+      0.97,
+      0.8
+    ],
+    "lat": 42.4476,
+    "lng": -76.4838,
+    "yearFrom": 1903,
+    "yearTo": 1905,
+    "funFact": "Stimson Hall opened in 1903 for Cornell's medical college, which made it the first building finished on campus in the 20th century.",
+    "credit": "Rotograph Co. postcard, 1905. Library of Congress.",
+    "source": "https://www.loc.gov/item/2025671802/"
+  },
+  {
+    "name": "Baker Laboratory",
+    "raw": "2025671764",
+    "kind": "photo",
+    "crop": [
+      0.045,
+      0.07,
+      0.952,
+      0.925
+    ],
+    "lat": 42.4498,
+    "lng": -76.4826,
+    "yearFrom": 1923,
+    "yearTo": 1925,
+    "funFact": "Baker Lab was brand new here. It was dedicated in 1923 to replace Morse Hall, the old chemistry building, after a fire badly damaged it in 1916. Its donor, the banker George F. Baker, never went to Cornell.",
+    "credit": "Detroit Publishing Co. postcard, 1925. Library of Congress.",
+    "source": "https://www.loc.gov/item/2025671764/"
+  },
+  {
+    "name": "Campus from Sage Hall's tower",
+    "raw": "2025671739",
+    "kind": "photo",
+    "crop": [
+      0.045,
+      0.07,
+      0.955,
+      0.925
+    ],
+    "lat": 42.44589,
+    "lng": -76.48325,
+    "yearFrom": 1913,
+    "funFact": "This was taken from the tower of Sage College, which opened in 1875 as housing for Cornell's first women students. Today it's Sage Hall, home of the business school.",
+    "credit": "Detroit Publishing Co. postcard, 1913. Library of Congress.",
+    "source": "https://www.loc.gov/item/2025671739/"
+  },
+  {
+    "name": "Arts Quad from McGraw Tower",
+    "raw": "2025671833",
+    "kind": "photo",
+    "crop": [
+      0.047,
+      0.07,
+      0.955,
+      0.93
+    ],
+    "lat": 42.44757,
+    "lng": -76.48504,
+    "yearFrom": 1925,
+    "funFact": "The big X of paths across the Arts Quad is still there today. Students have been cutting corners across it for more than a century.",
+    "credit": "Detroit Publishing Co. postcard, 1925. Library of Congress.",
+    "source": "https://www.loc.gov/item/2025671833/"
+  }
+]

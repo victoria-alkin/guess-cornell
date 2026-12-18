@@ -100,6 +100,7 @@
       <button class="tab" data-tab="puzzles">Daily puzzles</button>
       <button class="tab" data-tab="promo">Promotions</button>
       <button class="tab" data-tab="spots">Add spots</button>
+      <button class="tab" data-tab="newyear">New Year's</button>
       <button class="tab" id="logout">Sign out</button>
     </span>
   </h1>
@@ -267,6 +268,35 @@
     </div>
   </section>
 
+  <!-- New Year's edition -->
+  <section id="tab-newyear" hidden>
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">New Year's edition <span class="tag">preview</span></h2>
+        <a class="btn ghost" href="/newyear" target="_blank" rel="noopener">Open it full size in a new tab</a>
+      </div>
+      <p class="muted">Old photos of campus: players guess where each was taken and what year. Up to 5,000 points for the place (full within 40 m, half at 300 m) and 5,000 for the year (full within 1 year, half at 8 years off). Only signed-in admins can open it for now. Nothing is saved or counted. To add or change photos, ask Claude (they're in scripts/newyear_sources.json).</p>
+      <div class="row">
+        <label>Start at round <select id="ny-round"></select></label>
+        <button class="ghost" id="ny-show">Show</button>
+        <button class="ghost" id="ny-intro">Back to the start screen</button>
+      </div>
+      <div class="frames">
+        <figure><figcaption>Laptop</figcaption><div class="device" data-w="1280" data-h="800"><iframe id="ny-desktop" title="Laptop preview" allow="accelerometer; gyroscope"></iframe></div></figure>
+        <figure><figcaption>Phone</figcaption><div class="device phone" data-w="390" data-h="844"><iframe id="ny-phone" title="Phone preview" allow="accelerometer; gyroscope"></iframe></div></figure>
+      </div>
+    </div>
+    <div class="card">
+      <h2>The rounds <span class="muted" id="ny-count" style="font-size:14px;font-weight:400"></span></h2>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>#</th><th>Photo</th><th>Place</th><th>Year</th><th>Fun fact</th><th></th></tr></thead>
+          <tbody id="ny-rows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
   <!-- Add spots -->
   <section id="tab-spots" hidden>
     <div class="setup" id="sf-setup" hidden>
@@ -384,7 +414,7 @@ function flash(el, text, ok = true) {
 
 function showLogin(message) {
   $('nav').hidden = true; $('tab-board').hidden = true; $('tab-puzzles').hidden = true; $('tab-promo').hidden = true;
-  $('tab-spots').hidden = true;
+  $('tab-spots').hidden = true; $('tab-newyear').hidden = true;
   $('login').hidden = false;
   $('login-error').hidden = !message; $('login-error').textContent = message || '';
   $('password').focus();
@@ -410,8 +440,9 @@ function switchTab(name) {
   $('tab-puzzles').hidden = name !== 'puzzles';
   $('tab-promo').hidden = name !== 'promo';
   $('tab-spots').hidden = name !== 'spots';
+  $('tab-newyear').hidden = name !== 'newyear';
   if (name === 'board') loadBoard(); else if (name === 'promo') loadPromo();
-  else if (name === 'spots') loadAdded(); else loadPuzzles();
+  else if (name === 'spots') loadAdded(); else if (name === 'newyear') loadNewYear(); else loadPuzzles();
 }
 
 async function start() {
@@ -424,6 +455,39 @@ async function start() {
     showLogin(err.message === 'Please sign in.' ? '' : err.message);
   }
 }
+
+// ---------- New Year's edition ----------
+
+async function loadNewYear() {
+  const rounds = await api('GET', null, '?view=newyear');
+  $('ny-count').textContent = `${rounds.length} photos`;
+  $('ny-round').innerHTML = rounds.map((r, n) => `<option value="${n + 1}">${n + 1}. ${esc(r.name)}</option>`).join('');
+  $('ny-rows').innerHTML = rounds.map((r, n) => {
+    const when = r.yearFrom === r.yearTo ? r.yearFrom : `${r.yearFrom}&ndash;${r.yearTo}`;
+    const kind = r.kind === 'pano' ? `${r.haov === 360 ? '360°' : `${Math.round(r.haov)}°`} panorama` : '3D photo';
+    return `<tr>
+      <td>${n + 1}</td>
+      <td><img src="/photos/${esc(r.image)}" alt="" loading="lazy" style="width:140px;height:70px;object-fit:cover;border-radius:6px;display:block"></td>
+      <td><strong>${esc(r.name)}</strong><div class="muted">${kind}</div></td>
+      <td>${when}</td>
+      <td style="min-width:260px">${esc(r.funFact)}<div class="muted" style="margin-top:4px">${esc(r.credit)}${r.source ? ` <a href="${esc(r.source)}" target="_blank" rel="noopener">Source</a>` : ''}</div></td>
+      <td style="white-space:nowrap"><button class="ghost small" data-ny-round="${n + 1}">Play this one</button></td>
+    </tr>`;
+  }).join('');
+  $('ny-rows').querySelectorAll('[data-ny-round]').forEach((b) => {
+    b.onclick = () => { $('ny-round').value = b.dataset.nyRound; showNewYear(b.dataset.nyRound); $('ny-desktop').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+  });
+  fitFrames();
+  if (!$('ny-desktop').src) showNewYear();
+}
+
+function showNewYear(round) {
+  const url = round ? `/newyear?round=${round}` : '/newyear';
+  $('ny-desktop').src = url;
+  $('ny-phone').src = url;
+}
+$('ny-show').onclick = () => showNewYear($('ny-round').value);
+$('ny-intro').onclick = () => showNewYear();
 
 // ---------- Promotions ----------
 

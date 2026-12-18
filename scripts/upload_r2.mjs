@@ -1,4 +1,5 @@
-// Upload panoramas in panos/ to the Cloudflare R2 bucket.
+// Upload panoramas in panos/ (and the New Year's depth maps, <hash>.depth.png)
+// to the Cloudflare R2 bucket.
 //
 //   npx wrangler login        (once, opens a browser)
 //   npm run upload
@@ -15,7 +16,7 @@ const DIR = 'panos';
 const LOG = `${DIR}/.uploaded.json`;
 
 const uploaded = new Set(existsSync(LOG) ? JSON.parse(readFileSync(LOG, 'utf8')) : []);
-const todo = readdirSync(DIR).filter((f) => /^[0-9a-f]+\.jpg$/.test(f) && !uploaded.has(f));
+const todo = readdirSync(DIR).filter((f) => /^[0-9a-f]+(\.jpg|\.depth\.png)$/.test(f) && !uploaded.has(f));
 
 if (todo.length === 0) {
   console.log(`Nothing to upload. ${uploaded.size} photo(s) already in ${BUCKET}.`);
@@ -28,7 +29,7 @@ for (const file of todo) {
   // Filenames are hex hashes, so building the command string is safe.
   execSync(
     `npx --yes wrangler r2 object put "${BUCKET}/${file}" --file "${DIR}/${file}" ` +
-      `--content-type image/jpeg --cache-control "public,max-age=31536000,immutable" --remote`,
+      `--content-type ${file.endsWith('.png') ? 'image/png' : 'image/jpeg'} --cache-control "public,max-age=31536000,immutable" --remote`,
     { stdio: 'inherit' },
   );
   uploaded.add(file);
