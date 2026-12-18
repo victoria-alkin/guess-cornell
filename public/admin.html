@@ -100,7 +100,7 @@
       <button class="tab" data-tab="puzzles">Daily puzzles</button>
       <button class="tab" data-tab="promo">Promotions</button>
       <button class="tab" data-tab="spots">Add spots</button>
-      <button class="tab" data-tab="newyear">New Year's</button>
+      <button class="tab" data-tab="special">Special Editions</button>
       <button class="tab" id="logout">Sign out</button>
     </span>
   </h1>
@@ -205,10 +205,6 @@
 
   <!-- Promotions -->
   <section id="tab-promo" hidden>
-    <div class="subtabs">
-      <button class="subtab on" data-sub="giveaway">Bagel giveaway &middot; Nov 18</button>
-      <button class="subtab" data-sub="welcome">Welcome back &middot; <span id="welcome-day-label">Nov 30</span></button>
-    </div>
     <div>
       <div id="sub-giveaway">
         <div class="card" id="promo-info"></div>
@@ -247,6 +243,15 @@
           <p class="muted">To save a picture, open it full size and take a screenshot. For a phone picture, sign in to /admin on your phone first, then open the full-size link there.</p>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- Special editions: one page each -->
+  <section id="tab-special" hidden>
+    <div class="subtabs">
+      <button class="subtab" data-sub="welcome">Welcome back &middot; <span id="welcome-day-label">Nov 30</span></button>
+      <button class="subtab on" data-sub="newyear">New Year's</button>
+    </div>
       <div id="sub-welcome" hidden>
         <div class="card">
           <h2>Welcome-back postcard <span id="welcome-stage"></span></h2>
@@ -265,11 +270,7 @@
           <div id="turkey-pano"></div>
         </div>
       </div>
-    </div>
-  </section>
-
-  <!-- New Year's edition -->
-  <section id="tab-newyear" hidden>
+    <div id="sub-newyear">
     <div class="card">
       <div class="row" style="justify-content:space-between">
         <h2 style="margin:0">New Year's edition <span class="tag">preview</span></h2>
@@ -294,6 +295,7 @@
           <tbody id="ny-rows"></tbody>
         </table>
       </div>
+    </div>
     </div>
   </section>
 
@@ -414,7 +416,7 @@ function flash(el, text, ok = true) {
 
 function showLogin(message) {
   $('nav').hidden = true; $('tab-board').hidden = true; $('tab-puzzles').hidden = true; $('tab-promo').hidden = true;
-  $('tab-spots').hidden = true; $('tab-newyear').hidden = true;
+  $('tab-spots').hidden = true; $('tab-special').hidden = true;
   $('login').hidden = false;
   $('login-error').hidden = !message; $('login-error').textContent = message || '';
   $('password').focus();
@@ -440,9 +442,9 @@ function switchTab(name) {
   $('tab-puzzles').hidden = name !== 'puzzles';
   $('tab-promo').hidden = name !== 'promo';
   $('tab-spots').hidden = name !== 'spots';
-  $('tab-newyear').hidden = name !== 'newyear';
+  $('tab-special').hidden = name !== 'special';
   if (name === 'board') loadBoard(); else if (name === 'promo') loadPromo();
-  else if (name === 'spots') loadAdded(); else if (name === 'newyear') loadNewYear(); else loadPuzzles();
+  else if (name === 'spots') loadAdded(); else if (name === 'special') switchSub(sub); else loadPuzzles();
 }
 
 async function start() {
@@ -564,20 +566,22 @@ document.querySelectorAll('[data-preview]').forEach((b) => { b.onclick = () => s
 $('preview-n').onkeydown = (e) => { if (e.key === 'Enter') showPreview('result'); };
 $('promo-refresh').onclick = () => loadPromo();
 
-// Promotions sub-tabs: one page per promotion.
+// Special editions sub-tabs: one page each.
+let sub = 'newyear';
 document.querySelectorAll('[data-sub]').forEach((b) => { b.onclick = () => switchSub(b.dataset.sub); });
 function switchSub(name) {
+  sub = name;
   document.querySelectorAll('[data-sub]').forEach((b) => b.classList.toggle('on', b.dataset.sub === name));
-  $('sub-giveaway').hidden = name !== 'giveaway';
   $('sub-welcome').hidden = name !== 'welcome';
-  if (name === 'welcome') renderWelcome();
+  $('sub-newyear').hidden = name !== 'newyear';
+  if (name === 'welcome') renderWelcome(); else loadNewYear();
   fitFrames();
 }
 
 // The welcome-back postcard (its day is in public/js/config.js).
 async function renderWelcome() {
   const { WELCOME } = await import('/js/config.js');
-  const today = promoData?.today;
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }); // Ithaca's date, YYYY-MM-DD
   const tag = !today ? '' : today === WELCOME.date ? '<span class="tag out">live today</span>'
     : today > WELCOME.date ? '<span class="tag">finished</span>' : '<span class="tag">upcoming</span>';
   $('welcome-stage').innerHTML = tag;
