@@ -14,30 +14,30 @@
     "source": "https://www.loc.gov/item/2016799455/"
   },
   {
-    "name": "Arts Quad and Goldwin Smith Hall",
-    "raw": "6a11257u",
+    "name": "The original Roberts Hall, Ag Quad",
+    "raw": "6a11443u",
     "kind": "pano",
-    "haov": 200,
+    "haov": 117,
     "crop": [
-      0.012,
-      0.04,
-      0.99,
-      0.965
+      0.008,
+      0.045,
+      0.86,
+      0.925
     ],
     "paint": [
       [
-        0.928,
-        0.85,
-        0.982,
-        0.93
+        0.893,
+        0.855,
+        0.968,
+        0.94
       ]
     ],
-    "lat": 42.4497,
-    "lng": -76.4846,
+    "lat": 42.4489,
+    "lng": -76.4786,
     "yearFrom": 1909,
-    "funFact": "Goldwin Smith Hall, on the left, was only three years old here: it opened in 1906. It's named after Goldwin Smith, an English historian who was one of Cornell's first professors.",
+    "funFact": "The building in the middle is the original Roberts Hall, finished in 1906 for the new State College of Agriculture. It and Stone Hall were torn down between 1986 and 1990, and today's Roberts and Kennedy Halls, dedicated in 1990, were built in their place.",
     "credit": "Haines Photo Co., 1909. Library of Congress, Panoramic Photographs collection.",
-    "source": "https://www.loc.gov/item/2007661165/",
+    "source": "https://www.loc.gov/item/2007661272/",
     "day": 1
   },
   {
@@ -225,30 +225,30 @@
     "day": 3
   },
   {
-    "name": "The original Roberts Hall, Ag Quad",
-    "raw": "6a11443u",
+    "name": "Arts Quad and Goldwin Smith Hall",
+    "raw": "6a11257u",
     "kind": "pano",
-    "haov": 117,
+    "haov": 200,
     "crop": [
-      0.008,
-      0.045,
-      0.86,
-      0.925
+      0.012,
+      0.04,
+      0.99,
+      0.965
     ],
     "paint": [
       [
-        0.893,
-        0.855,
-        0.968,
-        0.94
+        0.928,
+        0.85,
+        0.982,
+        0.93
       ]
     ],
-    "lat": 42.4489,
-    "lng": -76.4786,
+    "lat": 42.4497,
+    "lng": -76.4846,
     "yearFrom": 1909,
-    "funFact": "The building in the middle is the original Roberts Hall, finished in 1906 for the new State College of Agriculture. It and Stone Hall were torn down between 1986 and 1990, and today's Roberts and Kennedy Halls, dedicated in 1990, were built in their place.",
+    "funFact": "Goldwin Smith Hall, on the left, was only three years old here: it opened in 1906. It's named after Goldwin Smith, an English historian who was one of Cornell's first professors.",
     "credit": "Haines Photo Co., 1909. Library of Congress, Panoramic Photographs collection.",
-    "source": "https://www.loc.gov/item/2007661272/",
+    "source": "https://www.loc.gov/item/2007661165/",
     "day": 3
   },
   {
