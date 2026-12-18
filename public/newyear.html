@@ -1,204 +1,359 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Guess Cornell: New Year's Edition (prototype)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Guess Cornell · New Year's Edition</title>
   <meta name="robots" content="noindex">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon.ico" sizes="48x48">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="theme-color" content="#141c3a">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Special+Elite&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Special+Elite&family=Yellowtail&display=swap">
+  <link rel="stylesheet" href="css/style.css">
   <style>
-    :root {
-      --night: #0d1430; --night-2: #172046; --gold: #e8c46a; --gold-dark: #b8923a;
-      --cream: #f6ecd6; --sepia: #4a3426; --red: #b31b1b; --green: #1e8e3e;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    /* New Year's edition: the usual game, at midnight. Same postcards and
+       layout as the daily game; the red turns to midnight blue and gold. */
+    body.ny {
+      --carnelian: #24356e;
+      --carnelian-dark: #172552;
+      --faded-red: #26386f;
+      --gold: #c99a2e;
+      --gold-light: #f1d48a;
+      --night: #141c3a;
     }
-    * { box-sizing: border-box; }
-    html, body { margin: 0; height: 100%; overflow: hidden; background: var(--night); color: var(--cream); }
-    .screen { position: fixed; inset: 0; display: none; }
-    .screen.active { display: block; }
-    h1, h2, .display { font-family: "Abril Fatface", Georgia, serif; font-weight: 400; letter-spacing: .01em; }
-    .type { font-family: "Special Elite", "Courier New", monospace; }
-    .btn {
-      font: 600 1rem/1 system-ui, sans-serif; border: 0; border-radius: 999px; padding: .85em 1.6em;
-      background: var(--gold); color: var(--night); cursor: pointer; transition: transform .1s, background .2s;
+    .ny #screen-start, .ny #pano, .ny #pano.pnlm-container {
+      background:
+        radial-gradient(ellipse at 50% 110%, rgba(201, 154, 46, 0.18), transparent 60%),
+        radial-gradient(ellipse at center, transparent 40%, rgba(4, 6, 20, 0.6) 100%),
+        repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.03) 0 14px, transparent 14px 28px),
+        var(--night);
     }
-    .btn:hover:not(:disabled) { background: #f3d384; }
-    .btn:active:not(:disabled) { transform: scale(.97); }
-    .btn:disabled { background: #6d7085; color: #c9cad6; cursor: not-allowed; }
-    .btn.ghost { background: transparent; color: var(--gold); border: 1.5px solid var(--gold); }
+    .sky { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    #screen-start .postcard { z-index: 1; }
+    .ny .postcard::before { border-color: var(--gold); outline-color: var(--gold); }
+    .ny .title-block { text-shadow: 3px 3px 0 var(--cream), 5px 5px 0 var(--gold); }
+    .ny .btn.vintage { box-shadow: 4px 4px 0 var(--gold); border-color: #6f5413; }
+    .ny .btn.vintage:hover:not(:disabled) { box-shadow: 6px 6px 0 var(--gold); }
+    .ny .btn.vintage:active:not(:disabled) { box-shadow: 1px 1px 0 var(--gold); }
 
-    /* ---------- Intro ---------- */
-    #intro { display: none; place-items: center; text-align: center; padding: 24px;
-      background: radial-gradient(ellipse at 50% 30%, #24306a 0%, var(--night) 60%); }
-    #intro.active { display: grid; }
-    #sky { position: absolute; inset: 0; pointer-events: none; }
-    .intro-card { position: relative; max-width: 620px; }
-    .kicker { color: var(--gold); letter-spacing: .3em; text-transform: uppercase; font-size: .8rem; }
-    .intro-card h1 { font-size: clamp(2.4rem, 7vw, 4.4rem); margin: .15em 0 .1em; line-height: 1; color: #fff; }
-    .intro-card h1 em { font-style: normal; color: var(--gold); }
-    .countdown { font-size: clamp(1.2rem, 3.6vw, 1.8rem); color: var(--gold); margin: .6em 0 .8em; }
-    .countdown span { display: inline-block; min-width: 3.4ch; }
-    .intro-card p { line-height: 1.55; color: #dcd7c6; margin: .6em auto; max-width: 34em; }
-    .rules { display: flex; gap: 12px; justify-content: center; margin: 1.4em 0 1.6em; flex-wrap: wrap; }
-    .rule { background: rgba(255,255,255,.06); border: 1px solid rgba(232,196,106,.35); border-radius: 12px; padding: 10px 14px; font-size: .9rem; }
-    .rule b { display: block; color: var(--gold); font-size: 1.05rem; }
-    .proto { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 50; font-size: .75rem;
-      background: rgba(0,0,0,.55); color: #ffd27a; padding: 4px 10px; border-radius: 999px; pointer-events: none; }
-    @media (max-width: 600px) { .proto { left: auto; right: 10px; transform: none; } }
+    .edition {
+      display: inline-block;
+      margin: 0.1em 0 0.9em;
+      padding: 0.25em 0.9em;
+      font-family: "Special Elite", "Courier New", monospace;
+      font-size: 0.85rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--cream);
+      background: var(--faded-red);
+      border-radius: 3px;
+      box-shadow: 2px 2px 0 var(--gold);
+      transform: rotate(-1.5deg);
+    }
+    .edition b { color: var(--gold-light); font-weight: 400; font-variant-numeric: tabular-nums; }
 
-    /* ---------- Round ---------- */
-    #view { position: absolute; inset: 0; background: #111; }
-    #view .pnlm-container { background: #111; }
-    #view-sepia { position: absolute; inset: 0; pointer-events: none;
-      box-shadow: inset 0 0 160px rgba(30, 18, 6, .55); }
-    .hud { position: absolute; top: 14px; left: 14px; display: flex; background: rgba(13,20,48,.82); border: 1px solid rgba(232,196,106,.35);
-      border-radius: 12px; overflow: hidden; z-index: 5; }
-    .hud div { padding: 6px 14px; }
-    .hud div + div { border-left: 1px solid rgba(255,255,255,.12); }
-    .hud small { display: block; font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
-    .hud span { font-weight: 700; font-variant-numeric: tabular-nums; }
-    .hint { position: absolute; top: 14px; right: 14px; z-index: 5; background: rgba(13,20,48,.82); border-radius: 999px; padding: 7px 14px; font-size: .85rem;
-      border: 1px solid rgba(232,196,106,.35); transition: opacity .4s; }
-    .hint button { margin-left: 6px; font: inherit; color: var(--gold); background: none; border: 0; text-decoration: underline; cursor: pointer; padding: 0; }
-    .panel { position: absolute; right: 14px; bottom: 14px; width: min(400px, calc(100vw - 28px)); z-index: 6;
-      background: rgba(13,20,48,.92); border: 1px solid rgba(232,196,106,.45); border-radius: 16px; padding: 10px; box-shadow: 0 12px 34px rgba(0,0,0,.45); }
-    #guess-map { height: 210px; border-radius: 10px; transition: height .25s; }
-    .panel:hover #guess-map, .panel.big #guess-map { height: min(360px, 45vh); }
-    .year-row { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; margin: 10px 2px 8px; }
-    .year-out { font-family: "Abril Fatface", Georgia, serif; font-size: 2rem; color: var(--gold); min-width: 3.2ch; text-align: center; line-height: 1; }
-    .year-out.unset { color: #7d7f95; }
-    input[type=range] { width: 100%; accent-color: var(--gold); }
-    .ticks { display: flex; justify-content: space-between; font-size: .68rem; color: #9aa0bf; margin-top: -2px; }
-    .panel .btn { width: 100%; }
-    .need { text-align: center; font-size: .8rem; color: #aab0cf; margin-top: 6px; min-height: 1em; }
-
-    /* ---------- Result ---------- */
-    #result { background: var(--night); }
-    #result-map { position: absolute; inset: 0; }
-    .card { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); width: min(620px, calc(100vw - 24px)); z-index: 500;
-      background: var(--cream); color: var(--sepia); border-radius: 14px; padding: 16px 18px 14px; box-shadow: 0 14px 40px rgba(0,0,0,.45);
-      max-height: calc(100vh - 36px); overflow: auto; }
-    .card h2 { margin: 0 0 2px; font-size: 1.5rem; color: var(--sepia); }
-    .card .when { color: #8a6b4f; margin-bottom: 10px; }
-    .scores { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
-    .score-box { background: #fffaf0; border: 1px solid #e2d3b2; border-radius: 10px; padding: 8px 10px; }
-    .score-box small { display: block; font-size: .66rem; letter-spacing: .14em; text-transform: uppercase; color: #8a6b4f; }
-    .score-box b { font-size: 1.35rem; color: var(--red); font-variant-numeric: tabular-nums; }
-    .score-box .sub { font-size: .85rem; color: #6d5642; }
-    .bar { height: 5px; background: #eadfc6; border-radius: 3px; margin-top: 6px; overflow: hidden; }
-    .bar i { display: block; height: 100%; background: var(--red); border-radius: 3px; }
-    .fact { line-height: 1.5; margin: 0 0 8px; }
-    .fact b { color: var(--red); }
-    .credit { font-size: .75rem; color: #8a6b4f; margin: 0 0 12px; }
-    .credit a { color: inherit; }
-    .card .btn { background: var(--red); color: #fff; }
-    .card .btn:hover { background: #8c1515; }
-    .then { width: 100%; height: 120px; object-fit: cover; border-radius: 8px; margin-bottom: 10px; display: block; filter: sepia(.15); }
-    @media (min-width: 900px) { /* card on the left, map on the right */
-      .card { left: 18px; top: 18px; bottom: auto; transform: none; width: 440px; }
+    .preview-tag {
+      position: fixed; top: 10px; right: 10px; z-index: 2000; margin: 0;
+      padding: 3px 9px; font: 700 0.65rem system-ui, sans-serif; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--night); background: var(--gold-light); border-radius: 999px; pointer-events: none;
     }
 
-    /* ---------- Summary ---------- */
-    #summary { display: none; place-items: center; overflow: auto; padding: 24px;
-      background: radial-gradient(ellipse at 50% 20%, #24306a 0%, var(--night) 65%); }
-    #summary.active { display: grid; }
-    .sum-card { position: relative; width: min(560px, 100%); text-align: center; }
-    .sum-card h1 { font-size: clamp(2rem, 6vw, 3.4rem); margin: 0; color: #fff; }
-    .total { font-family: "Abril Fatface", Georgia, serif; font-size: clamp(2.6rem, 9vw, 4.4rem); color: var(--gold); margin: .1em 0; }
-    .sum-list { list-style: none; padding: 0; margin: 1em 0 1.4em; text-align: left; background: rgba(255,255,255,.05); border: 1px solid rgba(232,196,106,.3); border-radius: 12px; }
-    .sum-list li { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 10px 14px; }
-    .sum-list li + li { border-top: 1px solid rgba(255,255,255,.08); }
-    .sum-list .meta { font-size: .8rem; color: #aab0cf; }
-    .sum-list .pts { grid-row: span 2; align-self: center; font-weight: 700; color: var(--gold); font-variant-numeric: tabular-nums; }
+    .ny .stamp svg { border-color: var(--gold); }
+    .ny .stamp-value { color: var(--gold-light); }
 
-    .pin { width: 22px; height: 22px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.5); }
-    .pin-guess { background: var(--red); }
-    .pin-actual { background: var(--green); }
+    /* Round: the year picker sits under the map */
+    .ny .guess-panel { height: 318px; }
+    .year-pick {
+      flex: none;
+      padding: 8px 14px 10px;
+      color: var(--sepia);
+      background: radial-gradient(ellipse at 30% 20%, #fbf4e3, var(--cream) 60%, var(--cream-dark));
+      border-radius: 10px;
+      box-shadow: var(--shadow);
+      outline: 1.5px solid var(--gold);
+      outline-offset: -5px;
+    }
+    .year-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .year-label {
+      font-family: "Special Elite", "Courier New", monospace; font-size: 0.72rem;
+      letter-spacing: 0.08em; text-transform: uppercase;
+    }
+    .year-out {
+      font-family: "Abril Fatface", Georgia, serif; font-size: 1.7rem; line-height: 1.1;
+      color: var(--faded-red); font-variant-numeric: tabular-nums;
+    }
+    .year-out.unset { color: rgba(74, 52, 38, 0.35); }
+    .year-pick input[type=range] { width: 100%; margin: 2px 0 0; accent-color: var(--faded-red); cursor: pointer; }
+    .year-ticks {
+      display: flex; justify-content: space-between;
+      font-family: "Special Elite", "Courier New", monospace; font-size: 0.65rem; opacity: 0.7;
+    }
+    .year-steps { display: flex; gap: 4px; }
+    .year-steps button {
+      width: 26px; height: 26px; padding: 0; border: 1.5px solid var(--sepia); border-radius: 50%;
+      background: #fffaf0; color: var(--sepia); font: 700 0.95rem system-ui, sans-serif; cursor: pointer; line-height: 1;
+    }
+    .year-steps button:hover { background: #fff; }
+    .tilt-btn {
+      position: absolute; left: 16px; top: 74px; z-index: 10;
+      padding: 0.45em 1em; border: 1.5px dashed var(--gold); border-radius: 4px;
+      font-family: "Special Elite", "Courier New", monospace; font-size: 0.85rem;
+      color: var(--sepia); background: #fff4d6; cursor: pointer;
+    }
+    .tilt-btn[hidden] { display: none; }
     @media (max-width: 600px) {
-      #guess-map { height: 150px; }
-      .hint { display: none; }
-      .card { bottom: 8px; }
-      .then { display: none; }
+      .ny .guess-panel { height: 262px; }
+      .ny .guess-panel.expanded, .ny .guess-panel.pinned { height: min(var(--open-h-mobile), calc(100vh - 110px)); }
+      .tilt-btn { left: 50%; transform: translateX(-50%); white-space: nowrap; }
     }
+
+    /* Result card: place and year, each with its own bar */
+    .ny .result-place { color: var(--faded-red); }
+    .result-when {
+      margin: 0.15em 0 0; font-family: "Special Elite", "Courier New", monospace; font-size: 0.85rem; color: var(--muted);
+    }
+    .ny .result-points { margin-top: 0.1em; }
+    .score-rows { display: grid; gap: 10px; margin: 0.2em 0 1.1em; text-align: left; }
+    .score-row .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .score-row .what { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+    .score-row .pts { font-weight: 800; font-variant-numeric: tabular-nums; }
+    .score-row .why { margin: 4px 0 0; font-size: 0.85rem; color: var(--muted); }
+    .score-row .score-bar { height: 7px; margin-top: 4px; }
+    .score-row .fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--gold), var(--carnelian)); transition: width 0.7s cubic-bezier(0.2, 0.7, 0.2, 1); }
+    .result-thumb { display: block; width: 100%; height: 84px; object-fit: cover; border-radius: 8px; margin: 0 0 0.8em; }
+    .result-credit { margin: -0.6em 0 1.1em; font-size: 0.75rem; color: var(--muted); }
+    .result-credit a { color: inherit; }
+    @media (max-width: 600px) { .result-thumb { display: none; } .ny .result-points { font-size: 2.1rem; } }
+    @media (max-width: 600px) { .preview-tag { top: 76px; } }
+    @media (max-width: 600px) { .ny #screen-start .kicker { font-size: 0.72rem; letter-spacing: 0.08em; } }
+    /* Wide screens: the result card (taller than the daily game's) sits on the left, clear of the pins */
+    @media (min-width: 900px) {
+      .ny #result-card { left: 24px; bottom: auto; top: 50%; transform: translateY(-50%); }
+    }
+
+    /* Final score postcard */
+    .ny .summary-card::after { border-color: var(--gold); }
+    .ny .summary-total { text-shadow: 2px 2px 0 var(--cream), 4px 4px 0 var(--gold); }
+    .ny .verdict-stamp { color: rgba(38, 56, 111, 0.72); }
+    .summary-table td:nth-child(3) { white-space: nowrap; }
+    .new-year-note {
+      margin: 0 0 1em; font-family: "Special Elite", "Courier New", monospace; font-size: 0.85rem; line-height: 1.5;
+    }
+    #summary-sky { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1000; pointer-events: none; }
+    #summary-sky[hidden] { display: none; }
   </style>
 </head>
-<body>
-  <div class="proto">Preview · admins only</div>
+<body class="ny">
+  <p class="preview-tag">Preview &middot; admins only</p>
 
-  <section id="intro" class="screen active">
-    <canvas id="sky"></canvas>
-    <div class="intro-card">
-      <div class="kicker">Guess Cornell presents</div>
-      <h1>The <em>New Year's</em> Edition</h1>
-      <div class="countdown type">Goodbye <span>2026</span> · back to <span id="count-year">2026</span></div>
-      <p>Before we ring in 2027, take a trip through Cornell's past. Every photo here is real, from the Library of Congress, some taken more than 120 years ago.</p>
-      <p>Look around, then guess <b>where</b> on campus it was taken and <b>what year</b>.</p>
-      <div class="rules">
-        <div class="rule"><b>5,000</b>for the place</div>
-        <div class="rule"><b>5,000</b>for the year</div>
-        <div class="rule"><b id="rule-rounds">8</b>photos</div>
+  <!-- ===== Start screen ===== -->
+  <section id="screen-start" class="screen active">
+    <canvas class="sky" id="sky" aria-hidden="true"></canvas>
+    <div class="postcard">
+      <div class="pc-front">
+        <p class="kicker">&#10022; Season's Greetings from the Hill &#10022;</p>
+        <h1 class="title">
+          <span class="title-script">Guess</span>
+          <span class="title-block">CORNELL</span>
+        </h1>
+        <p class="edition">New Year's Edition &middot; back to <b id="count-year">2026</b></p>
+        <p class="tagline">Before we ring in 2027, a trip through Cornell's past. Every photo is real, some more than 120 years old. Guess where on campus each was taken, and what year.</p>
+        <ul class="rules">
+          <li><strong id="rule-rounds">8</strong> old photos</li>
+          <li><strong>5,000</strong> for the place</li>
+          <li><strong>5,000</strong> for the year</li>
+        </ul>
+        <button id="btn-start" class="btn vintage" disabled>Loading…</button>
+        <p id="start-error" class="error" hidden></p>
       </div>
-      <button class="btn" id="start">Step back in time</button>
-    </div>
-  </section>
 
-  <section id="round" class="screen">
-    <div id="view"></div>
-    <div id="view-sepia"></div>
-    <div class="hud">
-      <div><small>Round</small><span id="hud-round">1 / 8</span></div>
-      <div><small>Score</small><span id="hud-score">0</span></div>
-    </div>
-    <div class="hint" id="hint"></div>
-    <div class="panel" id="panel">
-      <div id="guess-map"></div>
-      <div class="year-row">
-        <div class="year-out unset" id="year-out">????</div>
-        <div>
-          <input type="range" id="year" min="1865" max="2026" step="1" value="1945" aria-label="Year">
-          <div class="ticks"><span>1865</span><span>1900</span><span>1950</span><span>2000</span><span>2026</span></div>
+      <div class="pc-back" aria-hidden="true">
+        <div class="stamp">
+          <svg viewBox="0 0 60 74">
+            <rect width="60" height="74" fill="#1d2a57"/>
+            <g fill="#f6ecd6"><circle cx="8" cy="30" r=".8"/><circle cx="53" cy="32" r=".8"/><circle cx="20" cy="6" r=".7"/><circle cx="40" cy="4" r=".7"/></g>
+            <g stroke="#f1d48a" stroke-width="1" stroke-linecap="round">
+              <path d="M12 16 l-4 -4 M12 16 l0 -6 M12 16 l4 -4 M12 16 l-6 0 M12 16 l6 0 M12 16 l-4 4 M12 16 l4 4"/>
+            </g>
+            <g stroke="#ff9a8a" stroke-width="1" stroke-linecap="round">
+              <path d="M48 14 l-3 -3 M48 14 l0 -5 M48 14 l3 -3 M48 14 l-5 0 M48 14 l5 0 M48 14 l-3 3 M48 14 l3 3"/>
+            </g>
+            <path d="M0 62 Q14 56 28 60 T60 58 V74 H0Z" fill="#e9edf5"/>
+            <rect x="23" y="26" width="14" height="38" fill="#6c6f86"/>
+            <rect x="21" y="24" width="18" height="4" fill="#4d5068"/>
+            <polygon points="21,24 30,10 39,24" fill="#3a3d55"/>
+            <line x1="30" y1="10" x2="30" y2="5" stroke="#f1d48a" stroke-width="1.2"/>
+            <circle cx="30" cy="34" r="4.2" fill="#f1d48a" stroke="#3b2a1e" stroke-width=".8"/>
+            <path d="M30 34 V30.6" stroke="#3b2a1e" stroke-width=".8"/>
+            <rect x="27" y="43" width="6" height="9" rx="3" fill="#f1d48a" opacity=".75"/>
+            <rect x="27" y="55" width="6" height="9" fill="#f1d48a" opacity=".6"/>
+          </svg>
+          <span class="stamp-value">2&cent;</span>
+        </div>
+
+        <svg class="postmark" viewBox="0 0 200 110">
+          <defs><path id="pm-arc" d="M 22 55 A 33 33 0 0 1 88 55"/></defs>
+          <circle cx="55" cy="55" r="44" fill="none" stroke="currentColor" stroke-width="2.5"/>
+          <circle cx="55" cy="55" r="34" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          <text font-size="10" letter-spacing="2" fill="currentColor"><textPath href="#pm-arc" startOffset="50%" text-anchor="middle">ITHACA N.Y.</textPath></text>
+          <text x="55" y="61" font-size="15" text-anchor="middle" fill="currentColor">DEC 31</text>
+          <text x="55" y="80" font-size="8" text-anchor="middle" fill="currentColor" letter-spacing="1">MIDNIGHT</text>
+          <path d="M104 35 q12 -8 24 0 t24 0 t24 0 t20 0 M104 50 q12 -8 24 0 t24 0 t24 0 t20 0 M104 65 q12 -8 24 0 t24 0 t24 0 t20 0 M104 80 q12 -8 24 0 t24 0 t24 0 t20 0" fill="none" stroke="currentColor" stroke-width="2.5"/>
+        </svg>
+
+        <div class="address">
+          <p>To: A Time Traveler</p>
+          <p>Somewhere in the Past</p>
+          <p>Ithaca, N.Y. 14853</p>
         </div>
       </div>
-      <button class="btn" id="guess" disabled>Guess</button>
-      <div class="need" id="need">Drop a pin on the map and pick a year</div>
     </div>
   </section>
 
-  <section id="result" class="screen">
-    <div id="result-map"></div>
-    <div class="card">
-      <img class="then" id="r-thumb" alt="">
-      <h2 id="r-name"></h2>
-      <div class="when type" id="r-when"></div>
-      <div class="scores">
-        <div class="score-box"><small>Place</small><b id="r-loc-pts"></b><div class="sub" id="r-dist"></div><div class="bar"><i id="r-loc-bar"></i></div></div>
-        <div class="score-box"><small>Year</small><b id="r-year-pts"></b><div class="sub" id="r-year"></div><div class="bar"><i id="r-year-bar"></i></div></div>
+  <!-- ===== Round screen ===== -->
+  <section id="screen-round" class="screen">
+    <div id="pano"></div>
+    <div id="pano-loading" class="pano-loading" role="status" aria-live="polite" hidden>
+      <div class="loader-card">
+        <svg class="bear" viewBox="0 0 120 120" aria-hidden="true">
+          <g class="bear-arm">
+            <rect x="86" y="58" width="15" height="34" rx="7.5" fill="#24356e"/>
+            <circle cx="93.5" cy="56" r="9" fill="#9a6544"/>
+            <circle cx="93.5" cy="54" r="4" fill="#c89a72"/>
+          </g>
+          <path d="M33 120 V96 Q33 78 60 78 Q87 78 87 96 V120 Z" fill="#24356e"/>
+          <path d="M44 80 Q60 90 76 80" fill="none" stroke="#c99a2e" stroke-width="3" stroke-linecap="round"/>
+          <text x="60" y="110" text-anchor="middle" font-family="Abril Fatface, Georgia, serif" font-size="20" fill="#f1d48a">C</text>
+          <ellipse cx="34" cy="104" rx="7.5" ry="14" fill="#24356e" transform="rotate(12 34 104)"/>
+          <circle cx="31" cy="116" r="7" fill="#9a6544"/>
+          <circle cx="37" cy="30" r="11" fill="#8a5a3c"/>
+          <circle cx="83" cy="30" r="11" fill="#8a5a3c"/>
+          <circle cx="37" cy="30" r="5.5" fill="#c89a72"/>
+          <circle cx="83" cy="30" r="5.5" fill="#c89a72"/>
+          <circle cx="60" cy="52" r="28" fill="#9a6544"/>
+          <ellipse cx="60" cy="63" rx="13" ry="10" fill="#e3c3a0"/>
+          <ellipse cx="60" cy="58.5" rx="5" ry="3.5" fill="#3b2a1e"/>
+          <path d="M55 64.5 Q60 69 65 64.5" fill="none" stroke="#3b2a1e" stroke-width="2" stroke-linecap="round"/>
+          <g class="bear-eyes" fill="#3b2a1e">
+            <circle cx="48" cy="47" r="3.2"/>
+            <circle cx="72" cy="47" r="3.2"/>
+          </g>
+          <circle cx="42" cy="58" r="4" fill="#e88a7a" opacity=".45"/>
+          <circle cx="78" cy="58" r="4" fill="#e88a7a" opacity=".45"/>
+          <!-- party hat -->
+          <polygon points="60,2 49,28 71,28" fill="#c99a2e"/>
+          <path d="M52 22 L68 22 M55 14 L65 14" stroke="#24356e" stroke-width="2.5"/>
+          <circle cx="60" cy="3" r="3.5" fill="#f6ecd6"/>
+        </svg>
+        <p class="loader-title">Loading<span class="dots"><span>.</span><span>.</span><span>.</span></span></p>
+        <p class="loader-line"></p>
       </div>
-      <p class="fact" id="r-fact"></p>
-      <p class="credit" id="r-credit"></p>
-      <button class="btn" id="next">Next photo</button>
+    </div>
+
+    <div id="look-hint" class="look-hint" aria-hidden="true" hidden>
+      <svg class="look-hand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-1.5a1.5 1.5 0 0 1 3 0V11m0-1a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1-6 6h-.6a6 6 0 0 1-4.7-2.3L4.3 15a1.5 1.5 0 0 1 2.3-1.9L9 15.5"/>
+      </svg>
+      <span class="look-text">Drag to look around</span>
+      <span class="look-sub" id="look-sub"></span>
+    </div>
+    <button id="tilt-btn" class="tilt-btn" type="button" hidden>&#128241; Tilt your phone to look around</button>
+
+    <div class="hud">
+      <div class="hud-item"><span class="label">Photo</span><span id="hud-round">1 / 8</span></div>
+      <div class="hud-item"><span class="label">Score</span><span id="hud-score">0</span></div>
+    </div>
+
+    <div id="guess-panel" class="guess-panel">
+      <div class="guess-map-wrap">
+        <div id="guess-map"></div>
+        <button id="map-cover" class="map-cover" aria-label="Open map">Tap to open map</button>
+        <div class="map-tools">
+          <button id="map-bigger" class="map-tool" title="Bigger map" aria-label="Bigger map">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2h5v5M14 2 9 7M7 14H2V9M2 14l5-5"/></svg>
+          </button>
+          <button id="map-smaller" class="map-tool" title="Smaller map" aria-label="Smaller map">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 7H9V2M9 7l5-5M2 9h5v5M7 9l-5 5"/></svg>
+          </button>
+          <button id="map-pin" class="map-tool" title="Keep map open" aria-label="Keep map open" aria-pressed="false">
+            <svg viewBox="0 0 16 16" fill="currentColor"><path d="M5 1.5h6l-.8 4.5L13 9H3l2.8-3z"/><path d="M8 9v6" stroke="currentColor" stroke-width="1.6"/></svg>
+          </button>
+          <button id="map-collapse" class="map-tool map-collapse" title="Close map" aria-label="Close map">&times;</button>
+        </div>
+      </div>
+      <div class="year-pick">
+        <div class="year-top">
+          <span class="year-label">What year?</span>
+          <span id="year-out" class="year-out unset">????</span>
+          <span class="year-steps">
+            <button type="button" id="year-down" aria-label="One year earlier">&minus;</button>
+            <button type="button" id="year-up" aria-label="One year later">+</button>
+          </span>
+        </div>
+        <input id="year" type="range" min="1865" max="2026" step="1" value="1945" aria-label="Year">
+        <div class="year-ticks"><span>1865</span><span>1900</span><span>1950</span><span>2000</span><span>2026</span></div>
+      </div>
+      <button id="btn-guess" class="btn primary" disabled>Place a pin and pick a year</button>
     </div>
   </section>
 
-  <section id="summary" class="screen">
-    <canvas id="sky2" style="position:absolute;inset:0;pointer-events:none"></canvas>
-    <div class="sum-card">
-      <div class="kicker">Back to the present</div>
-      <h1>Happy New Year!</h1>
-      <div class="total" id="s-total"></div>
-      <div class="type" id="s-out-of"></div>
-      <ul class="sum-list" id="s-list"></ul>
-      <button class="btn" id="again">Play again</button>
+  <!-- ===== Result / summary screen ===== -->
+  <section id="screen-result" class="screen">
+    <div id="result-map"></div>
+
+    <div id="result-card" class="card overlay-card">
+      <img id="result-thumb" class="result-thumb" alt="">
+      <p class="result-place" id="result-place"></p>
+      <p class="result-when" id="result-when"></p>
+      <p class="result-points"><span id="result-points">0</span> <small>/ 10,000 points</small></p>
+      <div class="score-rows">
+        <div class="score-row">
+          <div class="top"><span class="what">Place</span><span class="pts" id="place-pts">0</span></div>
+          <div class="score-bar"><div class="fill" id="place-bar"></div></div>
+          <p class="why" id="place-why"></p>
+        </div>
+        <div class="score-row">
+          <div class="top"><span class="what">Year</span><span class="pts" id="year-pts">0</span></div>
+          <div class="score-bar"><div class="fill" id="year-bar"></div></div>
+          <p class="why" id="year-why"></p>
+        </div>
+      </div>
+      <p class="result-fact" id="result-fact" hidden></p>
+      <p class="result-credit" id="result-credit"></p>
+      <button id="btn-next" class="btn primary">Next photo</button>
+    </div>
+
+    <canvas id="summary-sky" aria-hidden="true" hidden></canvas>
+    <div id="summary-card" class="card overlay-card summary-card" hidden>
+     <div class="summary-scroll">
+      <div class="verdict-stamp" aria-hidden="true">
+        <span class="verdict-top">Ithaca N.Y.</span>
+        <span class="verdict-word">JAN 1</span>
+        <span class="verdict-bottom">&#9733; 2027 &#9733;</span>
+      </div>
+      <p class="kicker">&#10022; New Year's Edition &#10022;</p>
+      <h2>Final score</h2>
+      <p class="summary-total"><span id="summary-total">0</span><small> / <span id="summary-max">80,000</span></small></p>
+      <p class="new-year-note" id="summary-note"></p>
+      <table class="summary-table">
+        <thead><tr><th>#</th><th>Photo</th><th>Year</th><th>Points</th></tr></thead>
+        <tbody id="summary-rows"></tbody>
+      </table>
+      <div class="summary-actions">
+        <button id="btn-again" class="btn vintage">Play again</button>
+        <button id="btn-home" class="btn vintage ghost">Home</button>
+      </div>
+     </div>
     </div>
   </section>
 
-  <script src="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js"></script>
   <script type="module" src="js/newyear.js"></script>
 </body>
 </html>

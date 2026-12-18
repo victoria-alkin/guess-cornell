@@ -1,6 +1,6 @@
 [
   {
-    "name": "Campus from McGraw Tower",
+    "name": "Campus from McGraw Hall's tower",
     "raw": "6a14108u",
     "kind": "pano",
     "haov": 360,
@@ -24,10 +24,10 @@
         0.1
       ]
     ],
-    "lat": 42.44757,
-    "lng": -76.48504,
+    "lat": 42.4494,
+    "lng": -76.4855,
     "yearFrom": 1902,
-    "funFact": "This is the view from the top of what was then called the Library Tower. It wasn't named McGraw Tower until the early 1960s. Its bells, a gift from Jennie McGraw, first rang on a temporary wooden frame at Cornell's opening in 1868, and moved up here when the tower was finished in 1891.",
+    "funFact": "This was taken from the little tower on top of McGraw Hall, on the west side of the Arts Quad, not from the clock tower: that's in the picture, next to the library. Back then the clock tower was called the Library Tower; it only got the name McGraw Tower in the early 1960s. McGraw Hall, finished in 1872, is named for John McGraw, an early trustee, whose daughter Jennie gave Cornell its chimes.",
     "credit": "S. L. Sheldon, 1902. Library of Congress, Panoramic Photographs collection.",
     "source": "https://www.loc.gov/item/2007661095/"
   },

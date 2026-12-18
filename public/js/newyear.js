@@ -1,10 +1,12 @@
 // New Year's edition preview: old photos, guess the place and the year.
-// For now the rounds (answers included) come from the admin API, so only a
-// signed-in admin can play it (/admin > New Year's). Running locally without an
-// admin password, the dev server's /dev/newyear.json is used instead. The real
-// version will score on the server like the daily game.
+// Same screens as the daily game (start postcard, map panel, result card, final
+// score postcard), in New Year's colours. For now the rounds (answers included)
+// come from the admin API, so only a signed-in admin can play it
+// (/admin > Special Editions). Running locally without an admin password, the
+// dev server's /dev/newyear.json is used instead. The real version will score
+// on the server like the daily game.
 
-import { createMap, pinIcon } from './map.js';
+import { createMap, pinIcon, resetView } from './map.js';
 import { distanceMeters, formatDistance } from './scoring.js';
 import { createDepthView } from './depthview.js';
 
@@ -14,34 +16,40 @@ const MAX = 5000;
 const PLACE = { perfect: 40, half: 300 };
 // Year: full points within 1 year of the answer (or inside its range), half at 8 years off.
 const YEAR = { perfect: 1, half: 8 };
-const YEAR_MIN = 1865, YEAR_MAX = 2026;
+const YEAR_MIN = 1865, YEAR_MAX = 2026, YEAR_START = 1945;
 
 const placePoints = (m) => (m <= PLACE.perfect ? MAX
   : Math.round(MAX * Math.exp(-(m - PLACE.perfect) * Math.LN2 / (PLACE.half - PLACE.perfect))));
 const yearsOff = (g, r) => Math.max(0, r.yearFrom - g, g - r.yearTo);
 const yearPoints = (off) => (off <= YEAR.perfect ? MAX
   : Math.round(MAX * Math.pow(0.5, (off - YEAR.perfect) / (YEAR.half - YEAR.perfect))));
-const fmt = (n) => n.toLocaleString('en-US');
+const fmt = (n) => Math.round(n).toLocaleString('en-US');
 const whenText = (r) => (r.yearFrom === r.yearTo ? `${r.yearFrom}` : `${r.yearFrom}–${r.yearTo}`);
 const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-let rounds = [], i = 0, results = [], guess = null, yearTouched = false;
+let rounds = [], index = 0, results = [], guess = null, yearTouched = false;
 let viewer = null, depthView = null, guessMap = null, guessMarker = null, resultMap = null, resultLayer = null;
+let roundToken = 0;
 
-function show(id) {
-  document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === id));
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === `screen-${name}`));
 }
 
-// ---------- Intro: fireworks and a year counting backwards ----------
+// ---------- Fireworks and the year counting backwards ----------
 
 function fireworks(canvas) {
   const ctx = canvas.getContext('2d');
-  let parts = [], raf = 0, next = 0;
-  const fit = () => { canvas.width = canvas.clientWidth * devicePixelRatio; canvas.height = canvas.clientHeight * devicePixelRatio; };
-  fit(); addEventListener('resize', fit);
-  const colors = ['#e8c46a', '#f6ecd6', '#ff8a7a', '#9fd3ff', '#ffffff'];
+  let parts = [], next = 0;
+  const fit = () => {
+    canvas.width = canvas.clientWidth * devicePixelRatio;
+    canvas.height = canvas.clientHeight * devicePixelRatio;
+  };
+  fit();
+  addEventListener('resize', fit);
+  const colors = ['#f1d48a', '#f6ecd6', '#ff9a8a', '#a9c8ff', '#ffffff'];
   function burst() {
-    const x = canvas.width * (0.15 + Math.random() * 0.7), y = canvas.height * (0.12 + Math.random() * 0.35);
+    const x = canvas.width * (0.08 + Math.random() * 0.84), y = canvas.height * (0.1 + Math.random() * 0.3);
     const c = colors[Math.floor(Math.random() * colors.length)];
     for (let k = 0; k < 60; k++) {
       const a = (k / 60) * Math.PI * 2, s = (1.5 + Math.random() * 2.5) * devicePixelRatio;
@@ -49,8 +57,9 @@ function fireworks(canvas) {
     }
   }
   function frame(t) {
-    raf = requestAnimationFrame(frame);
-    if (!canvas.isConnected || canvas.offsetParent === null && !canvas.closest('.active')) return;
+    requestAnimationFrame(frame);
+    if (canvas.hidden || !canvas.closest('.screen.active')) return;
+    if (canvas.width !== canvas.clientWidth * devicePixelRatio) fit();
     if (t > next) { burst(); next = t + 900 + Math.random() * 900; }
     ctx.globalCompositeOperation = 'destination-out';
     ctx.fillStyle = 'rgba(0,0,0,0.18)';
@@ -65,7 +74,7 @@ function fireworks(canvas) {
     }
     ctx.globalAlpha = 1;
   }
-  raf = requestAnimationFrame(frame);
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(frame);
 }
 
 function countBack() {
@@ -77,10 +86,58 @@ function countBack() {
     el.textContent = y;
     if (y > oldest) setTimeout(tick, 60);
   };
-  setTimeout(tick, 600);
+  setTimeout(tick, 700);
 }
 
-// ---------- Rounds ----------
+function countUp(el, to) {
+  const start = performance.now(), ms = 700;
+  const step = (t) => {
+    const k = Math.min(1, (t - start) / ms);
+    el.textContent = fmt(to * (1 - Math.pow(1 - k, 3)));
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+// ---------- Loading card and "drag to look around" ----------
+
+const LOADING_LINES = [
+  'Dusting off the archives…',
+  'Winding back the clock…',
+  'Developing the film…',
+  'Finding the old postcards…',
+  'Polishing the chimes…',
+];
+let loaderTimer = null;
+function showLoader() {
+  const line = $('pano-loading').querySelector('.loader-line');
+  let k = Math.floor(Math.random() * LOADING_LINES.length);
+  line.textContent = LOADING_LINES[k];
+  clearInterval(loaderTimer);
+  loaderTimer = setInterval(() => { k = (k + 1) % LOADING_LINES.length; line.textContent = LOADING_LINES[k]; }, 2200);
+  $('pano-loading').hidden = false;
+}
+function hideLoader() { clearInterval(loaderTimer); $('pano-loading').hidden = true; }
+
+let hintTimer = null;
+function showLookHint(sub) {
+  const touch = matchMedia('(hover: none)').matches;
+  $('look-hint').querySelector('.look-text').textContent = touch ? 'Swipe to look around' : 'Drag to look around';
+  $('look-sub').textContent = sub;
+  $('look-hint').classList.remove('fading');
+  $('look-hint').hidden = false;
+  clearTimeout(hintTimer);
+  hintTimer = setTimeout(hideLookHint, 4500);
+}
+function hideLookHint() {
+  clearTimeout(hintTimer);
+  if ($('look-hint').hidden) return;
+  $('look-hint').classList.add('fading');
+  hintTimer = setTimeout(() => { $('look-hint').hidden = true; }, 400);
+}
+$('pano').addEventListener('pointerdown', hideLookHint);
+
+// ---------- The photo: a partial panorama, or a flat photo with depth ----------
 
 let panoFit = null; // the current panorama's widest zoom, for window resizes
 addEventListener('resize', () => {
@@ -90,24 +147,30 @@ addEventListener('resize', () => {
   if (viewer.getHfov() > w) viewer.setHfov(w, false);
 });
 
-function hint(text) { $('hint').innerHTML = text; $('hint').style.opacity = 1; }
-
-async function showPhoto(r) {
+function clearPhoto() {
   if (viewer) { viewer.destroy(); viewer = null; }
   if (depthView) { depthView.destroy(); depthView = null; }
   panoFit = null;
-  $('view').innerHTML = '';
+  $('pano').innerHTML = '';
+  $('pano').className = '';
+  $('tilt-btn').hidden = true;
+}
+
+function showPhoto(r, token) {
+  clearPhoto();
+  showLoader();
   const src = `/photos/${r.image}`;
+  const ready = (sub) => { if (token !== roundToken) return; hideLoader(); showLookHint(sub); };
   if (r.kind === 'pano') {
     // These panoramas are short (about 40° tall), so the widest zoom is the one
     // whose height just fits the photo. Pitch and yaw stop at its edges.
     const fit = () => {
-      const el = $('view'), aspect = el.clientWidth / Math.max(1, el.clientHeight);
+      const el = $('pano'), aspect = el.clientWidth / Math.max(1, el.clientHeight);
       const rad = Math.PI / 180;
       return Math.min(110, 2 * Math.atan(Math.tan((r.vaov / 2) * rad) * aspect) / rad);
     };
     const widest = fit();
-    viewer = pannellum.viewer('view', {
+    viewer = pannellum.viewer('pano', {
       type: 'equirectangular', panorama: src, autoLoad: true, showControls: false,
       haov: r.haov, vaov: r.vaov, vOffset: 0,
       hfov: widest, minHfov: Math.min(30, widest), maxHfov: widest,
@@ -116,132 +179,222 @@ async function showPhoto(r) {
       yaw: r.startYaw ?? 0, pitch: 0,
     });
     panoFit = fit;
-    hint(r.haov >= 360 ? 'Drag to look all the way around: it\'s a full circle' : `Drag to look around (${Math.round(r.haov)}° wide panorama)`);
+    viewer.on('load', () => ready(r.haov >= 360 ? "it's a full-circle panorama" : `it's a ${Math.round(r.haov)}° panorama`));
+    viewer.on('error', () => { hideLoader(); });
   } else {
-    depthView = await createDepthView($('view'), {
+    createDepthView($('pano'), {
       image: src, depth: `/photos/${r.depth}`, strength: r.strength ?? 0.045, focus: r.focus ?? 0.35,
-    });
-    const tiltable = 'DeviceOrientationEvent' in window && matchMedia('(pointer: coarse)').matches;
-    hint(`Drag to look into the photo${tiltable ? ' <button id="tilt">or tilt your phone</button>' : ''}`);
-    $('tilt')?.addEventListener('click', async () => { if (await depthView.enableTilt()) hint('Tilt your phone to look around'); });
+    }).then((dv) => {
+      if (token !== roundToken) { dv.destroy(); return; }
+      depthView = dv;
+      ready("it's a 3D photo: look into it");
+      const tiltable = 'DeviceOrientationEvent' in window && matchMedia('(pointer: coarse)').matches;
+      $('tilt-btn').hidden = !tiltable;
+    }).catch(() => hideLoader());
   }
 }
 
+$('tilt-btn').addEventListener('click', async () => {
+  if (depthView && await depthView.enableTilt()) $('tilt-btn').hidden = true;
+});
+
+// ---------- Map panel (same as the daily game; sizes remembered per browser) ----------
+
+const MAP_SIZES = 2;
+const PREFS_KEY = 'guesscornell.map';
+const mapPrefs = (() => {
+  const prefs = { size: 0, pinned: false };
+  try { Object.assign(prefs, JSON.parse(localStorage.getItem(PREFS_KEY)) || {}); } catch {}
+  return prefs;
+})();
+const saveMapPrefs = () => { try { localStorage.setItem(PREFS_KEY, JSON.stringify(mapPrefs)); } catch {} };
+const panel = $('guess-panel');
+
+function setMapSize(size) {
+  mapPrefs.size = Math.max(0, Math.min(MAP_SIZES - 1, size));
+  for (let k = 0; k < MAP_SIZES; k++) panel.classList.toggle(`size-${k}`, k === mapPrefs.size);
+  $('map-bigger').disabled = mapPrefs.size === MAP_SIZES - 1;
+  $('map-smaller').disabled = mapPrefs.size === 0;
+  saveMapPrefs();
+}
+function setMapPinned(on) {
+  mapPrefs.pinned = on;
+  panel.classList.toggle('pinned', on);
+  $('map-pin').setAttribute('aria-pressed', String(on));
+  $('map-pin').title = on ? 'Let map shrink' : 'Keep map open';
+  saveMapPrefs();
+}
+$('map-cover').addEventListener('click', () => panel.classList.add('expanded'));
+$('map-collapse').addEventListener('click', () => panel.classList.remove('expanded'));
+$('map-bigger').addEventListener('click', () => setMapSize(mapPrefs.size + 1));
+$('map-smaller').addEventListener('click', () => setMapSize(mapPrefs.size - 1));
+$('map-pin').addEventListener('click', () => setMapPinned(!mapPrefs.pinned));
+panel.addEventListener('transitionend', (e) => { if (e.target === panel) guessMap?.invalidateSize(); });
+panel.addEventListener('mouseenter', () => setTimeout(() => guessMap?.invalidateSize(), 220));
+setMapSize(mapPrefs.size);
+setMapPinned(mapPrefs.pinned);
+
+// ---------- Year picker ----------
+
+function setYear(y) {
+  $('year').value = Math.max(YEAR_MIN, Math.min(YEAR_MAX, y));
+  yearTouched = true;
+  $('year-out').textContent = $('year').value;
+  $('year-out').classList.remove('unset');
+  setGuessButton();
+}
+$('year').addEventListener('input', () => setYear(Number($('year').value)));
+$('year-down').addEventListener('click', () => setYear(Number($('year').value) - 1));
+$('year-up').addEventListener('click', () => setYear(Number($('year').value) + 1));
+// Arrow keys nudge the year; Enter guesses (like the daily game) once both are set.
+addEventListener('keydown', (e) => {
+  if (!$('screen-round').classList.contains('active')) {
+    if (e.key === 'Enter' && $('screen-result').classList.contains('active') && !$('result-card').hidden) $('btn-next').click();
+    return;
+  }
+  if (document.activeElement === $('year')) return;
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') setYear(Number($('year').value) + (e.key === 'ArrowRight' ? 1 : -1));
+  if (e.key === 'Enter' && !$('btn-guess').disabled) $('btn-guess').click();
+});
+
+function setGuessButton() {
+  const ok = guess && yearTouched;
+  $('btn-guess').disabled = !ok;
+  $('btn-guess').textContent = ok ? 'Guess'
+    : !guess && !yearTouched ? 'Place a pin and pick a year'
+      : !guess ? 'Now place a pin on the map' : 'Now pick a year';
+}
+
+// ---------- Rounds ----------
+
 function startRound() {
-  const r = rounds[i];
+  const r = rounds[index];
+  roundToken++;
   guess = null; yearTouched = false;
-  $('year').value = 1945; $('year-out').textContent = '????'; $('year-out').classList.add('unset');
-  $('hud-round').textContent = `${i + 1} / ${rounds.length}`;
+  $('year').value = YEAR_START;
+  $('year-out').textContent = '????';
+  $('year-out').classList.add('unset');
+  $('hud-round').textContent = `${index + 1} / ${rounds.length}`;
   $('hud-score').textContent = fmt(results.reduce((a, x) => a + x.total, 0));
-  updateGuess();
-  show('round');
+  panel.classList.remove('expanded');
+  setGuessButton();
+  showScreen('round');
   if (!guessMap) {
     guessMap = createMap('guess-map', { zoomControl: false, attributionControl: false });
     guessMap.on('click', (e) => {
       guess = e.latlng;
-      if (!guessMarker) guessMarker = L.marker(e.latlng, { icon: pinIcon('guess') }).addTo(guessMap);
+      if (!guessMarker) guessMarker = L.marker(e.latlng, { icon: pinIcon('guess'), interactive: false }).addTo(guessMap);
       else guessMarker.setLatLng(e.latlng);
-      updateGuess();
+      setGuessButton();
     });
   } else {
     if (guessMarker) { guessMarker.remove(); guessMarker = null; }
-    guessMap.invalidateSize();
+    resetView(guessMap);
   }
-  showPhoto(r).catch((err) => hint(`Couldn't show this photo: ${err.message}`));
+  guessMap.invalidateSize();
+  showPhoto(r, roundToken);
 }
 
-function updateGuess() {
-  const ok = guess && yearTouched;
-  $('guess').disabled = !ok;
-  $('need').textContent = ok ? '' : !guess && !yearTouched ? 'Drop a pin on the map and pick a year'
-    : !guess ? 'Now drop a pin on the map' : 'Now pick a year';
-}
-
-$('year').addEventListener('input', () => {
-  yearTouched = true;
-  $('year-out').textContent = $('year').value;
-  $('year-out').classList.remove('unset');
-  updateGuess();
-});
-// Arrow keys nudge the year when the slider isn't focused.
-addEventListener('keydown', (e) => {
-  if (!$('round').classList.contains('active') || document.activeElement === $('year')) return;
-  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-    $('year').value = Number($('year').value) + (e.key === 'ArrowRight' ? 1 : -1);
-    $('year').dispatchEvent(new Event('input'));
-  }
-});
-
-$('guess').addEventListener('click', () => {
-  const r = rounds[i];
+$('btn-guess').addEventListener('click', () => {
+  if (!guess || !yearTouched) return;
+  const r = rounds[index];
   const year = Number($('year').value);
   const meters = distanceMeters({ lat: guess.lat, lng: guess.lng }, r);
   const off = yearsOff(year, r);
-  const res = { meters, year, off, place: placePoints(meters), when: yearPoints(off) };
+  const res = { guess: { lat: guess.lat, lng: guess.lng }, meters, year, off, place: placePoints(meters), when: yearPoints(off) };
   res.total = res.place + res.when;
-  results.push(res);
-  showResult(r, res);
+  results[index] = res;
+  showResult();
 });
 
-function showResult(r, res) {
-  show('result');
-  if (!resultMap) resultMap = createMap('result-map', { zoomControl: false });
-  resultMap.invalidateSize();
-  if (resultLayer) resultLayer.remove();
-  const g = [guess.lat, guess.lng], a = [r.lat, r.lng];
-  resultLayer = L.layerGroup([
-    L.polyline([g, a], { color: '#b31b1b', weight: 3, dashArray: '6 8' }),
-    L.marker(g, { icon: pinIcon('guess') }),
-    L.marker(a, { icon: pinIcon('actual') }),
-  ]).addTo(resultMap);
-  // Keep both pins clear of the result card (left side on wide screens, bottom on phones).
-  const wide = innerWidth >= 900;
-  resultMap.fitBounds(L.latLngBounds([g, a]), {
-    maxZoom: 18,
-    paddingTopLeft: wide ? [480, 60] : [40, 60],
-    paddingBottomRight: wide ? [60, 60] : [40, Math.min(innerHeight * 0.6, 420)],
-  });
+// ---------- Results ----------
 
-  $('r-thumb').src = `/photos/${r.image}`;
-  $('r-name').textContent = r.name;
-  $('r-when').textContent = r.yearFrom === r.yearTo ? `Taken in ${r.yearFrom}` : `Taken between ${whenText(r)}`;
-  $('r-loc-pts').textContent = fmt(res.place);
-  $('r-dist').textContent = `${formatDistance(res.meters)} away`;
-  $('r-loc-bar').style.width = `${(res.place / MAX) * 100}%`;
-  $('r-year-pts').textContent = fmt(res.when);
-  $('r-year').textContent = res.off === 0 ? `You said ${res.year}: spot on!` : `You said ${res.year}: ${res.off} year${res.off === 1 ? '' : 's'} off`;
-  $('r-year-bar').style.width = `${(res.when / MAX) * 100}%`;
-  $('r-fact').innerHTML = r.funFact ? `<b>Fun fact:</b> ${escapeHtml(r.funFact)}` : '';
-  $('r-credit').innerHTML = `Photo: ${escapeHtml(r.credit)} <a href="${r.source}" target="_blank" rel="noopener">Source</a>`;
-  $('next').textContent = i + 1 < rounds.length ? 'Next photo' : 'See your score';
+function ensureResultMap() {
+  if (!resultMap) {
+    resultMap = createMap('result-map');
+    resultLayer = L.layerGroup().addTo(resultMap);
+  }
+  resultMap.invalidateSize();
+  resultLayer.clearLayers();
 }
 
-$('next').addEventListener('click', () => {
-  i += 1;
-  if (i < rounds.length) startRound();
-  else showSummary();
+function drawPair(r, res, label = '') {
+  const actual = [r.lat, r.lng], g = [res.guess.lat, res.guess.lng];
+  L.polyline([g, actual], { color: '#1d1d1f', weight: 3, dashArray: '6 8', opacity: 0.8 }).addTo(resultLayer);
+  L.marker(actual, { icon: pinIcon('actual', label), title: r.name }).addTo(resultLayer);
+  L.marker(g, { icon: pinIcon('guess', label), interactive: false }).addTo(resultLayer);
+  return [actual, g];
+}
+
+// Fit the pins into the part of the map the card doesn't cover.
+function fitAbove(points, card) {
+  const onLeft = card.id === 'result-card' && innerWidth >= 900; // see the wide-screen rule in newyear.html
+  const pad = onLeft
+    ? { paddingTopLeft: [card.offsetWidth + 70, 60], paddingBottomRight: [60, 60] }
+    : { paddingTopLeft: [50, 50], paddingBottomRight: [50, Math.min(card.offsetHeight + 40, innerHeight * 0.7)] };
+  resultMap.fitBounds(points, { ...pad, maxZoom: 18, animate: false });
+}
+
+function showResult() {
+  const r = rounds[index], res = results[index];
+  clearPhoto();
+  hideLookHint();
+  showScreen('result');
+  $('result-card').hidden = false;
+  $('summary-card').hidden = true;
+  $('summary-sky').hidden = true;
+
+  $('result-thumb').src = `/photos/${r.image}`;
+  $('result-place').textContent = r.name;
+  $('result-when').textContent = r.yearFrom === r.yearTo ? `Taken in ${r.yearFrom}` : `Taken between ${r.yearFrom} and ${r.yearTo}`;
+  countUp($('result-points'), res.total);
+  $('place-pts').textContent = fmt(res.place);
+  $('year-pts').textContent = fmt(res.when);
+  $('place-why').textContent = `Your pin was ${formatDistance(res.meters)} away.`;
+  $('year-why').textContent = res.off === 0 ? `You said ${res.year}. Spot on!`
+    : `You said ${res.year}: ${res.off} year${res.off === 1 ? '' : 's'} ${res.year < r.yearFrom ? 'too early' : 'too late'}.`;
+  $('place-bar').style.width = '0';
+  $('year-bar').style.width = '0';
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    $('place-bar').style.width = `${(res.place / MAX) * 100}%`;
+    $('year-bar').style.width = `${(res.when / MAX) * 100}%`;
+  }));
+  $('result-fact').hidden = !r.funFact;
+  $('result-fact').textContent = r.funFact || '';
+  $('result-credit').innerHTML = `Photo: ${esc(r.credit)}${r.source ? ` <a href="${esc(r.source)}" target="_blank" rel="noopener">Source</a>` : ''}`;
+  $('btn-next').textContent = index + 1 < rounds.length ? 'Next photo' : 'See final score';
+
+  ensureResultMap();
+  fitAbove(drawPair(r, res), $('result-card'));
+}
+
+$('btn-next').addEventListener('click', () => {
+  if (index + 1 < rounds.length) { index++; startRound(); } else showSummary();
 });
 
 function showSummary() {
-  if (viewer) { viewer.destroy(); viewer = null; }
-  if (depthView) { depthView.destroy(); depthView = null; }
-  const total = results.reduce((a, x) => a + x.total, 0);
-  $('s-total').textContent = fmt(total);
-  $('s-out-of').textContent = `out of ${fmt(rounds.length * MAX * 2)}`;
-  $('s-list').innerHTML = rounds.map((r, k) => {
-    const x = results[k];
-    return `<li><span>${escapeHtml(r.name)}</span><span class="pts">${fmt(x.total)}</span>
-      <span class="meta">${whenText(r)} · you said ${x.year} · ${formatDistance(x.meters)} away</span></li>`;
-  }).join('');
-  show('summary');
-  if (!showSummary.fw) { fireworks($('sky2')); showSummary.fw = true; }
+  showScreen('result');
+  $('result-card').hidden = true;
+  $('summary-card').hidden = false;
+  $('summary-sky').hidden = false;
+
+  // Rounds played (a preview can start part-way through with ?round=N).
+  const played = rounds.map((r, k) => ({ r, x: results[k], k })).filter((p) => p.x);
+  const total = played.reduce((a, p) => a + p.x.total, 0);
+  $('summary-max').textContent = fmt(played.length * MAX * 2);
+  countUp($('summary-total'), total);
+  const avgOff = Math.round(played.reduce((a, p) => a + p.x.off, 0) / played.length);
+  const spotOn = played.filter((p) => p.x.off <= YEAR.perfect).length;
+  $('summary-note').textContent = `${spotOn} of ${played.length} years within a year, ${avgOff < 1 ? 'under a year' : `${avgOff} year${avgOff === 1 ? '' : 's'}`} off on average. Happy New Year!`;
+  $('summary-rows').innerHTML = played.map(({ r, x, k }) =>
+    `<tr><td>${k + 1}</td><td>${esc(r.name)}</td><td title="You said ${x.year}">${whenText(r)}</td><td>${fmt(x.total)}</td></tr>`).join('');
+
+  ensureResultMap();
+  fitAbove(played.flatMap(({ r, x, k }) => drawPair(r, x, String(k + 1))), $('summary-card'));
 }
 
-$('again').addEventListener('click', () => { i = 0; results = []; startRound(); });
-
-function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-}
+$('btn-again').addEventListener('click', () => { index = 0; results = []; startRound(); });
+$('btn-home').addEventListener('click', () => { index = 0; results = []; showScreen('start'); });
 
 // ---------- Start ----------
 
@@ -250,23 +403,30 @@ async function loadRounds() {
   if (res.ok) return res.json();
   const local = ['localhost', '127.0.0.1'].includes(location.hostname);
   if (res.status === 503 && local) return (await fetch('/dev/newyear.json')).json();
-  if (res.status === 401) throw new Error('Sign in on /admin first');
+  if (res.status === 401) throw new Error('Sign in on /admin first to play the preview.');
   let msg = '';
   try { msg = (await res.json()).error; } catch {}
-  throw new Error(msg || `Couldn't load the rounds (${res.status})`);
+  throw new Error(msg || `Couldn't load the photos (${res.status}).`);
 }
 
+fireworks($('sky'));
+fireworks($('summary-sky'));
+
 (async () => {
-  try { rounds = await loadRounds(); } catch (err) {
-    $('start').disabled = true;
-    $('start').textContent = err.message;
+  try {
+    rounds = await loadRounds();
+  } catch (err) {
+    $('btn-start').textContent = 'Not available';
+    $('start-error').textContent = err.message;
+    $('start-error').hidden = false;
     return;
   }
   const q = new URLSearchParams(location.search);
-  if (q.get('round')) i = Math.max(0, Math.min(rounds.length - 1, Number(q.get('round')) - 1)); // jump to a round
+  if (q.get('round')) index = Math.max(0, Math.min(rounds.length - 1, Number(q.get('round')) - 1)); // jump to a round
   $('rule-rounds').textContent = rounds.length;
-  fireworks($('sky'));
+  $('btn-start').disabled = false;
+  $('btn-start').textContent = 'Step back in time';
+  $('btn-start').addEventListener('click', startRound);
   countBack();
-  $('start').addEventListener('click', startRound);
   if (q.get('round')) startRound();
 })();
