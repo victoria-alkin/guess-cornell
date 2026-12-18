@@ -1,5 +1,443 @@
 [
   {
+    "day": 1,
+    "name": "The stone row: Morrill, McGraw and White Halls",
+    "raw": "2024722790",
+    "kind": "photo",
+    "crop": [
+      0.095,
+      0.23,
+      0.48,
+      0.875
+    ],
+    "lat": 42.449,
+    "lng": -76.4846,
+    "yearFrom": 1872,
+    "yearTo": 1890,
+    "funFact": "Morrill Hall, at the far left, was Cornell's first building: when classes began in 1868 it was most of the university. McGraw Hall, in the middle, came in 1872 and White Hall is on the right. This is half of a stereo card: seen through a viewer, its two nearly identical photos jumped into 3D, a century and a half before this game.",
+    "credit": "Stereograph, between 1872 and 1890. Library of Congress.",
+    "source": "https://www.loc.gov/item/2024722790/"
+  },
+  {
+    "name": "Arts Quad and Goldwin Smith Hall",
+    "raw": "6a11257u",
+    "kind": "pano",
+    "haov": 200,
+    "crop": [
+      0.012,
+      0.04,
+      0.99,
+      0.965
+    ],
+    "paint": [
+      [
+        0.928,
+        0.85,
+        0.982,
+        0.93
+      ]
+    ],
+    "lat": 42.4497,
+    "lng": -76.4846,
+    "yearFrom": 1909,
+    "funFact": "Goldwin Smith Hall, on the left, was only three years old here: it opened in 1906. It's named after Goldwin Smith, an English historian who was one of Cornell's first professors.",
+    "credit": "Haines Photo Co., 1909. Library of Congress, Panoramic Photographs collection.",
+    "source": "https://www.loc.gov/item/2007661165/",
+    "day": 1
+  },
+  {
+    "day": 1,
+    "name": "Barnes Hall",
+    "raw": "2016801625",
+    "kind": "photo",
+    "crop": [
+      0.05,
+      0.06,
+      0.96,
+      0.9
+    ],
+    "lat": 42.4475,
+    "lng": -76.4838,
+    "yearFrom": 1890,
+    "yearTo": 1901,
+    "funFact": "Barnes Hall opened in 1889 as the home of the Cornell University Christian Association, a gift of the New York publisher Alfred S. Barnes. Today its auditorium is a concert hall for the music department.",
+    "credit": "Detroit Publishing Co., between 1890 and 1901. Library of Congress.",
+    "source": "https://www.loc.gov/item/2016801625/"
+  },
+  {
+    "day": 1,
+    "name": "Risley Hall",
+    "raw": "2025671763",
+    "kind": "photo",
+    "crop": [
+      0.05,
+      0.075,
+      0.955,
+      0.91
+    ],
+    "lat": 42.453,
+    "lng": -76.482,
+    "yearFrom": 1913,
+    "yearTo": 1925,
+    "funFact": "Risley Hall opened in 1913 as a dorm for women. It was a gift of Margaret Olivia Sage, who named it after her husband Russell Sage's mother, Prudence Risley.",
+    "credit": "Detroit Publishing Co. postcard, 1925. Library of Congress.",
+    "source": "https://www.loc.gov/item/2025671763/"
+  },
+  {
+    "day": 1,
+    "name": "Weill Hall",
+    "raw": "2018700333",
+    "kind": "photo",
+    "lat": 42.4466,
+    "lng": -76.4774,
+    "yearFrom": 2018,
+    "funFact": "Weill Hall, home of life sciences research, opened in 2008. Its architect, Richard Meier, studied architecture at Cornell (class of 1956).",
+    "credit": "Carol M. Highsmith, 2018. Library of Congress.",
+    "source": "https://www.loc.gov/item/2018700333/"
+  },
+  {
+    "day": 2,
+    "name": "Sage College, from the bridge",
+    "raw": "2024722789",
+    "kind": "photo",
+    "crop": [
+      0.09,
+      0.25,
+      0.48,
+      0.875
+    ],
+    "lat": 42.445,
+    "lng": -76.4836,
+    "yearFrom": 1875,
+    "yearTo": 1890,
+    "funFact": "Henry W. Sage paid for Sage College on the condition that Cornell admit women, and it opened in 1875 as their dorm. Today it's Sage Hall, home of the Johnson business school.",
+    "credit": "Stereograph sold by Ackley's News Emporium, Ithaca, between 1875 and 1890. Library of Congress.",
+    "source": "https://www.loc.gov/item/2024722789/"
+  },
+  {
+    "day": 2,
+    "name": "The old Armory",
+    "raw": "2016799462",
+    "kind": "photo",
+    "crop": [
+      0.05,
+      0.06,
+      0.96,
+      0.8
+    ],
+    "lat": 42.4444,
+    "lng": -76.4848,
+    "yearFrom": 1890,
+    "yearTo": 1901,
+    "funFact": "As a land-grant college, Cornell made its male students do military drill, and this Armory, built in 1883, was where they drilled. It was later torn down for the Engineering Quad: Hollister Hall stands on its spot.",
+    "credit": "Detroit Publishing Co., between 1890 and 1901. Library of Congress.",
+    "source": "https://www.loc.gov/item/2016799462/"
+  },
+  {
+    "name": "Sibley Hall from the Arts Quad",
+    "raw": "6a11178u",
+    "kind": "pano",
+    "haov": 146,
+    "crop": [
+      0.005,
+      0.03,
+      0.993,
+      0.96
+    ],
+    "paint": [
+      [
+        0.918,
+        0.855,
+        0.978,
+        0.935
+      ]
+    ],
+    "lat": 42.45,
+    "lng": -76.4842,
+    "yearFrom": 1909,
+    "funFact": "Sibley Hall was built in three pieces: the west wing around 1870, a matching east wing in 1894, and the domed middle in 1902 to join them. The dome first held a 922-seat auditorium. Back then it was the home of mechanical engineering; architecture moved in in 1959.",
+    "credit": "Haines Photo Co., 1909. Library of Congress, Panoramic Photographs collection.",
+    "source": "https://www.loc.gov/item/2007661151/",
+    "day": 2
+  },
+  {
+    "name": "Baker Laboratory",
+    "raw": "2025671764",
+    "kind": "photo",
+    "crop": [
+      0.045,
+      0.07,
+      0.952,
+      0.925
+    ],
+    "lat": 42.4498,
+    "lng": -76.4826,
+    "yearFrom": 1923,
+    "yearTo": 1925,
+    "funFact": "Baker Lab was brand new here. It was dedicated in 1923 to replace Morse Hall, the old chemistry building, after a fire badly damaged it in 1916. Its donor, the banker George F. Baker, never went to Cornell.",
+    "credit": "Detroit Publishing Co. postcard, 1925. Library of Congress.",
+    "source": "https://www.loc.gov/item/2025671764/",
+    "day": 2
+  },
+  {
+    "day": 2,
+    "name": "Inside Willard Straight Hall",
+    "raw": "2018700327",
+    "kind": "photo",
+    "lat": 42.4464,
+    "lng": -76.4854,
+    "yearFrom": 2018,
+    "funFact": "Willard Straight Hall opened in 1925 as one of the first student unions at an American college. Dorothy Whitney Straight paid for it in memory of her husband Willard Straight, class of 1901, who died in 1918.",
+    "credit": "Carol M. Highsmith, 2018. Library of Congress.",
+    "source": "https://www.loc.gov/item/2018700327/"
+  },
+  {
+    "day": 3,
+    "name": "Entrance over Cascadilla Gorge",
+    "raw": "2016799466",
+    "kind": "photo",
+    "crop": [
+      0.05,
+      0.05,
+      0.96,
+      0.9
+    ],
+    "lat": 42.4446,
+    "lng": -76.484,
+    "yearFrom": 1890,
+    "yearTo": 1901,
+    "funFact": "This is Central Avenue crossing Cascadilla Gorge, the way onto campus from Collegetown. It still is, but today Willard Straight Hall (1925) stands at the far end of the bridge.",
+    "credit": "Detroit Publishing Co., between 1890 and 1901. Library of Congress.",
+    "source": "https://www.loc.gov/item/2016799466/"
+  },
+  {
+    "name": "Stimson Hall",
+    "raw": "2025671802",
+    "kind": "photo",
+    "crop": [
+      0.03,
+      0.03,
+      0.97,
+      0.8
+    ],
+    "lat": 42.4476,
+    "lng": -76.4838,
+    "yearFrom": 1903,
+    "yearTo": 1905,
+    "funFact": "Stimson Hall opened in 1903 for Cornell's medical college, which made it the first building finished on campus in the 20th century.",
+    "credit": "Rotograph Co. postcard, 1905. Library of Congress.",
+    "source": "https://www.loc.gov/item/2025671802/",
+    "day": 3
+  },
+  {
+    "name": "The original Roberts Hall, Ag Quad",
+    "raw": "6a11443u",
+    "kind": "pano",
+    "haov": 117,
+    "crop": [
+      0.008,
+      0.045,
+      0.86,
+      0.925
+    ],
+    "paint": [
+      [
+        0.893,
+        0.855,
+        0.968,
+        0.94
+      ]
+    ],
+    "lat": 42.4489,
+    "lng": -76.4786,
+    "yearFrom": 1909,
+    "funFact": "The building in the middle is the original Roberts Hall, finished in 1906 for the new State College of Agriculture. It and Stone Hall were torn down in the late 1980s, and today's Roberts and Kennedy Halls were built in their place.",
+    "credit": "Haines Photo Co., 1909. Library of Congress, Panoramic Photographs collection.",
+    "source": "https://www.loc.gov/item/2007661272/",
+    "day": 3
+  },
+  {
+    "day": 3,
+    "name": "Schoellkopf Field and the Crescent",
+    "raw": "2025671762",
+    "kind": "photo",
+    "crop": [
+      0.05,
+      0.075,
+      0.955,
+      0.91
+    ],
+    "lat": 42.4447,
+    "lng": -76.4783,
+    "yearFrom": 1924,
+    "yearTo": 1925,
+    "funFact": "Schoellkopf Field opened in 1915. Crowds soon outgrew its first stands, so the big curved Crescent was added. Schoellkopf Memorial Hall, on the left, honors Henry Schoellkopf, class of 1902.",
+    "credit": "Detroit Publishing Co. postcard, 1925. Library of Congress.",
+    "source": "https://www.loc.gov/item/2025671762/"
+  },
+  {
+    "day": 3,
+    "name": "Olin Library",
+    "raw": "2018700330",
+    "kind": "photo",
+    "lat": 42.4478,
+    "lng": -76.4843,
+    "yearFrom": 2018,
+    "funFact": "Olin Library opened in 1961 where Boardman Hall, the old law school, used to stand. Kroch Library, next door, was built entirely underground.",
+    "credit": "Carol M. Highsmith, 2018. Library of Congress.",
+    "source": "https://www.loc.gov/item/2018700330/"
+  },
+  {
+    "day": 4,
+    "name": "The toboggan slide on Beebe Lake",
+    "raw": "2013646066",
+    "kind": "photo",
+    "crop": [
+      0.02,
+      0.02,
+      0.98,
+      0.98
+    ],
+    "lat": 42.4508,
+    "lng": -76.48,
+    "yearFrom": 1904,
+    "funFact": "Every winter from the early 1900s, a toboggan slide ran down Beebe Lake's south shore and sent riders flying out across the frozen lake. It was taken down in the 1940s after too many injuries. Toboggan Lodge, by the lake, is named after it.",
+    "credit": "John P. Troy, 1904. Library of Congress.",
+    "source": "https://www.loc.gov/item/2013646066/"
+  },
+  {
+    "day": 4,
+    "name": "Sibley, Franklin and Morse Halls",
+    "raw": "2016799054",
+    "kind": "photo",
+    "crop": [
+      0.05,
+      0.06,
+      0.96,
+      0.9
+    ],
+    "lat": 42.4504,
+    "lng": -76.4852,
+    "yearFrom": 1900,
+    "yearTo": 1906,
+    "funFact": "Franklin Hall, in the middle, is today's Tjaden Hall, home of the art department. Morse Hall, the chemistry building at the far end, burned in 1916, which is why Baker Lab was built.",
+    "credit": "Detroit Publishing Co., between 1900 and 1906. Library of Congress.",
+    "source": "https://www.loc.gov/item/2016799054/"
+  },
+  {
+    "day": 4,
+    "name": "The first Veterinary College",
+    "raw": "6a11449u",
+    "kind": "pano",
+    "haov": 130,
+    "crop": [
+      0.01,
+      0.07,
+      0.94,
+      0.925
+    ],
+    "paint": [
+      [
+        0.865,
+        0.87,
+        0.93,
+        0.93
+      ]
+    ],
+    "lat": 42.4472,
+    "lng": -76.4803,
+    "yearFrom": 1909,
+    "funFact": "This is James Law Hall, opened in 1896 for the brand-new New York State Veterinary College. It was torn down in the 1950s, when the vet school moved east to its current home, and the ILR School's Ives Hall stands here now.",
+    "credit": "Haines Photo Co., 1909. Library of Congress, Panoramic Photographs collection.",
+    "source": "https://www.loc.gov/item/2007661273/"
+  },
+  {
+    "day": 4,
+    "name": "The Hydraulic Laboratory, Fall Creek",
+    "raw": "2018651077",
+    "kind": "photo",
+    "crop": [
+      0.12,
+      0.155,
+      0.465,
+      0.8
+    ],
+    "lat": 42.4516,
+    "lng": -76.4808,
+    "yearFrom": 1930,
+    "funFact": "The stone building down in the gorge is the Hydraulic Laboratory, built in 1898 when the dam that makes Beebe Lake was raised. Engineers studied flowing water here. It was abandoned in the 1960s, and by 2009 it had collapsed into the gorge.",
+    "credit": "Keystone View Co. stereograph, 1930. Library of Congress.",
+    "source": "https://www.loc.gov/item/2018651077/"
+  },
+  {
+    "day": 4,
+    "name": "Sage Chapel",
+    "raw": "2018700323",
+    "kind": "photo",
+    "lat": 42.4472,
+    "lng": -76.4843,
+    "yearFrom": 2018,
+    "funFact": "Sage Chapel was finished in 1875. Ezra Cornell and Andrew Dickson White, the university's founders, are buried inside, in the Memorial Antechapel.",
+    "credit": "Carol M. Highsmith, 2018. Library of Congress.",
+    "source": "https://www.loc.gov/item/2018700323/"
+  },
+  {
+    "day": 5,
+    "name": "South on the Arts Quad",
+    "raw": "2013647107",
+    "kind": "pano",
+    "crop": [
+      0.015,
+      0.095,
+      0.985,
+      0.9
+    ],
+    "lat": 42.4505,
+    "lng": -76.4848,
+    "yearFrom": 1906,
+    "yearTo": 1920,
+    "funFact": "Boardman Hall, the red-roofed law school building near the middle, stood here until 1959. Olin Library took its place.",
+    "credit": "J. P. Troy postcard, between 1906 and 1920. Library of Congress.",
+    "source": "https://www.loc.gov/item/2013647107/",
+    "haov": 120
+  },
+  {
+    "name": "Campus from Sage Hall's tower",
+    "raw": "2025671739",
+    "kind": "photo",
+    "crop": [
+      0.045,
+      0.07,
+      0.955,
+      0.925
+    ],
+    "lat": 42.44589,
+    "lng": -76.48325,
+    "yearFrom": 1913,
+    "funFact": "This was taken from the tower of Sage College, which opened in 1875 as housing for Cornell's first women students. Today it's Sage Hall, home of the business school.",
+    "credit": "Detroit Publishing Co. postcard, 1913. Library of Congress.",
+    "source": "https://www.loc.gov/item/2025671739/",
+    "day": 5
+  },
+  {
+    "name": "Arts Quad from McGraw Tower",
+    "raw": "2025671833",
+    "kind": "photo",
+    "crop": [
+      0.047,
+      0.07,
+      0.955,
+      0.93
+    ],
+    "lat": 42.44757,
+    "lng": -76.48504,
+    "yearFrom": 1925,
+    "funFact": "The big X of paths across the Arts Quad is still there today. Students have been cutting corners across it for more than a century.",
+    "credit": "Detroit Publishing Co. postcard, 1925. Library of Congress.",
+    "source": "https://www.loc.gov/item/2025671833/",
+    "day": 5
+  },
+  {
     "name": "Campus from McGraw Hall's tower",
     "raw": "6a14108u",
     "kind": "pano",
@@ -29,154 +467,19 @@
     "yearFrom": 1902,
     "funFact": "This was taken from the little tower on top of McGraw Hall, on the west side of the Arts Quad, not from the clock tower: that's in the picture, next to the library. Back then the clock tower was called the Library Tower; it only got the name McGraw Tower in the early 1960s. McGraw Hall, finished in 1872, is named for John McGraw, an early trustee, whose daughter Jennie gave Cornell its chimes.",
     "credit": "S. L. Sheldon, 1902. Library of Congress, Panoramic Photographs collection.",
-    "source": "https://www.loc.gov/item/2007661095/"
+    "source": "https://www.loc.gov/item/2007661095/",
+    "day": 5
   },
   {
-    "name": "Arts Quad and Goldwin Smith Hall",
-    "raw": "6a11257u",
-    "kind": "pano",
-    "haov": 200,
-    "crop": [
-      0.012,
-      0.04,
-      0.99,
-      0.965
-    ],
-    "paint": [
-      [
-        0.928,
-        0.85,
-        0.982,
-        0.93
-      ]
-    ],
-    "lat": 42.4497,
-    "lng": -76.4846,
-    "yearFrom": 1909,
-    "funFact": "Goldwin Smith Hall, on the left, was only three years old here: it opened in 1906. It's named after Goldwin Smith, an English historian who was one of Cornell's first professors.",
-    "credit": "Haines Photo Co., 1909. Library of Congress, Panoramic Photographs collection.",
-    "source": "https://www.loc.gov/item/2007661165/"
-  },
-  {
-    "name": "Sibley Hall from the Arts Quad",
-    "raw": "6a11178u",
-    "kind": "pano",
-    "haov": 146,
-    "crop": [
-      0.005,
-      0.03,
-      0.993,
-      0.96
-    ],
-    "paint": [
-      [
-        0.918,
-        0.855,
-        0.978,
-        0.935
-      ]
-    ],
-    "lat": 42.45,
-    "lng": -76.4842,
-    "yearFrom": 1909,
-    "funFact": "Sibley Hall was built in three pieces: the west wing around 1870, a matching east wing in 1894, and the domed middle in 1902 to join them. The dome first held a 922-seat auditorium. Back then it was the home of mechanical engineering; architecture moved in in 1959.",
-    "credit": "Haines Photo Co., 1909. Library of Congress, Panoramic Photographs collection.",
-    "source": "https://www.loc.gov/item/2007661151/"
-  },
-  {
-    "name": "The original Roberts Hall, Ag Quad",
-    "raw": "6a11443u",
-    "kind": "pano",
-    "haov": 117,
-    "crop": [
-      0.008,
-      0.045,
-      0.86,
-      0.925
-    ],
-    "paint": [
-      [
-        0.893,
-        0.855,
-        0.968,
-        0.94
-      ]
-    ],
-    "lat": 42.4489,
-    "lng": -76.4786,
-    "yearFrom": 1909,
-    "funFact": "The building in the middle is the original Roberts Hall, finished in 1906 for the new State College of Agriculture. It and Stone Hall were torn down in the late 1980s, and today's Roberts and Kennedy Halls were built in their place.",
-    "credit": "Haines Photo Co., 1909. Library of Congress, Panoramic Photographs collection.",
-    "source": "https://www.loc.gov/item/2007661272/"
-  },
-  {
-    "name": "Stimson Hall",
-    "raw": "2025671802",
+    "day": 5,
+    "name": "McGraw Hall",
+    "raw": "2018700321",
     "kind": "photo",
-    "crop": [
-      0.03,
-      0.03,
-      0.97,
-      0.8
-    ],
-    "lat": 42.4476,
-    "lng": -76.4838,
-    "yearFrom": 1903,
-    "yearTo": 1905,
-    "funFact": "Stimson Hall opened in 1903 for Cornell's medical college, which made it the first building finished on campus in the 20th century.",
-    "credit": "Rotograph Co. postcard, 1905. Library of Congress.",
-    "source": "https://www.loc.gov/item/2025671802/"
-  },
-  {
-    "name": "Baker Laboratory",
-    "raw": "2025671764",
-    "kind": "photo",
-    "crop": [
-      0.045,
-      0.07,
-      0.952,
-      0.925
-    ],
-    "lat": 42.4498,
-    "lng": -76.4826,
-    "yearFrom": 1923,
-    "yearTo": 1925,
-    "funFact": "Baker Lab was brand new here. It was dedicated in 1923 to replace Morse Hall, the old chemistry building, after a fire badly damaged it in 1916. Its donor, the banker George F. Baker, never went to Cornell.",
-    "credit": "Detroit Publishing Co. postcard, 1925. Library of Congress.",
-    "source": "https://www.loc.gov/item/2025671764/"
-  },
-  {
-    "name": "Campus from Sage Hall's tower",
-    "raw": "2025671739",
-    "kind": "photo",
-    "crop": [
-      0.045,
-      0.07,
-      0.955,
-      0.925
-    ],
-    "lat": 42.44589,
-    "lng": -76.48325,
-    "yearFrom": 1913,
-    "funFact": "This was taken from the tower of Sage College, which opened in 1875 as housing for Cornell's first women students. Today it's Sage Hall, home of the business school.",
-    "credit": "Detroit Publishing Co. postcard, 1913. Library of Congress.",
-    "source": "https://www.loc.gov/item/2025671739/"
-  },
-  {
-    "name": "Arts Quad from McGraw Tower",
-    "raw": "2025671833",
-    "kind": "photo",
-    "crop": [
-      0.047,
-      0.07,
-      0.955,
-      0.93
-    ],
-    "lat": 42.44757,
-    "lng": -76.48504,
-    "yearFrom": 1925,
-    "funFact": "The big X of paths across the Arts Quad is still there today. Students have been cutting corners across it for more than a century.",
-    "credit": "Detroit Publishing Co. postcard, 1925. Library of Congress.",
-    "source": "https://www.loc.gov/item/2025671833/"
+    "lat": 42.4494,
+    "lng": -76.4851,
+    "yearFrom": 2018,
+    "funFact": "The full-circle panorama from 1902, one photo ago, was taken from the top of this tower. McGraw Hall, in the middle of the stone row, is home to the history department today.",
+    "credit": "Carol M. Highsmith, 2018. Library of Congress.",
+    "source": "https://www.loc.gov/item/2018700321/"
   }
 ]

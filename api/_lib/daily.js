@@ -2,6 +2,7 @@
 
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { newYearDay, newYearDayRounds } from './newyear.js';
 import { redis } from './store.js';
 
 export const ROUNDS_PER_DAY = 5;
@@ -296,6 +297,9 @@ function orderRounds(pick, rand) {
 }
 
 export async function dailyLocations(date) {
+  // New Year's edition days: that day's old photos instead of the usual spots.
+  const ny = newYearDay(date);
+  if (ny) return newYearDayRounds(ny);
   const ids = await dailyIds(date);
   let list = fileLocations();
   if (!ids.every((id) => list.some((l) => l.id === id))) { // has an admin spot, maybe one since replaced

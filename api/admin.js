@@ -40,6 +40,7 @@ import { jpegSize, photoStorage, savePhoto } from './_lib/photos.js';
 import { cleanName, error, isPlayerId, json, readJson, route } from './_lib/http.js';
 import { pipeline, redis } from './_lib/store.js';
 import { promoStatus, resultFor } from './_lib/promo.js';
+import { newYearDay } from './_lib/newyear.js';
 
 const COOKIE = 'gc_admin';
 const SESSION_SECONDS = 60 * 60 * 12;
@@ -198,6 +199,7 @@ async function puzzles() {
     ids: stored[i] ? JSON.parse(stored[i]) : null,
     starts: starts[i] ? JSON.parse(starts[i]) : {},
     players: Number(counts[i]) || 0,
+    newYearDay: newYearDay(date), // a New Year's edition day: its photos are fixed
   }));
   // Admin copies the spreadsheet has replaced are listed too (so past days still
   // show their names), marked so they can't be picked again.
@@ -213,6 +215,7 @@ async function puzzles() {
 
 async function setDay(date, ids, starts = {}) {
   if (!isDate(date)) return error('Missing or invalid date.');
+  if (newYearDay(date)) return error("That's a New Year's edition day: its photos are set in scripts/newyear_sources.json.");
   if (date < todayDate()) return error("That day has already passed.");
   const known = new Set((await allLocations()).map((l) => l.id));
   if (!Array.isArray(ids) || ids.length !== ROUNDS_PER_DAY || new Set(ids).size !== ids.length
@@ -243,6 +246,7 @@ async function setDay(date, ids, starts = {}) {
 // pin, and update the leaderboard for finished games.
 async function rescore(date, apply) {
   if (!isDate(date)) return error('Missing or invalid date.');
+  if (newYearDay(date)) return error("New Year's edition days can't be re-scored here.");
   if (date < addDays(todayDate(), -2)) return error('Games older than 3 days are no longer stored.');
   const locations = await dailyLocations(date);
   const keys = [];

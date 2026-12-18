@@ -1,4 +1,5 @@
-// POST /api/guess  { player, name, date, round, guess: {lat, lng} | null, timedOut }
+// POST /api/guess  { player, name, date, round, guess: {lat, lng} | null, timedOut, year? }
+// (year: New Year's edition days, which score the place and the year)
 // Scores one round on the server and reveals that round's answer. Each round
 // can only be answered once, in order; finishing adds the total to the leaderboard.
 
@@ -7,7 +8,9 @@ import {
   addDays, dailyLocations, isDate, loadGame, saveGame, todayDate, totalPoints,
 } from './_lib/daily.js';
 import { cleanName, error, isPlayerId, json, readJson, route } from './_lib/http.js';
+import { newYearAnswer } from './_lib/newyear.js';
 import { isProfane } from './_lib/profanity.js';
+import { isNyYear, nyPlacePoints, nyYearPoints, nyYearsOff } from '../public/js/newyear-scoring.js';
 import { enterPromo } from './_lib/promo.js';
 import { pipeline } from './_lib/store.js';
 
@@ -48,7 +51,18 @@ export const POST = route(async (request) => {
 
   const loc = locations[round];
   const distance = guess ? distanceMeters(guess, loc) : null;
-  game.results.push({
+  if (loc.yearFrom != null) {
+    // New Year's edition: a pin and a year are both needed.
+    const year = Number(body.year);
+    if (!guess || !isNyYear(year)) return error('Place a pin and pick a year.');
+    const yearsOff = nyYearsOff(year, loc);
+    const placePoints = nyPlacePoints(distance);
+    const yearPoints = nyYearPoints(yearsOff);
+    game.results.push({
+      guess, distance, year, yearsOff, placePoints, yearPoints, points: placePoints + yearPoints,
+      timedOut: false, answer: newYearAnswer(loc),
+    });
+  } else game.results.push({
     guess,
     distance,
     points: guess ? scoreForDistance(distance) : 0,

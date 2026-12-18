@@ -55,7 +55,6 @@
       box-shadow: 2px 2px 0 var(--gold);
       transform: rotate(-1.5deg);
     }
-    .edition b { color: var(--gold-light); font-weight: 400; font-variant-numeric: tabular-nums; }
 
     .preview-tag {
       position: fixed; top: 10px; right: 10px; z-index: 2000; margin: 0;
@@ -146,10 +145,11 @@
     }
     #summary-sky { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1000; pointer-events: none; }
     #summary-sky[hidden] { display: none; }
+    .ny .board-list li.you { background: rgba(38, 56, 111, 0.1); }
   </style>
 </head>
 <body class="ny">
-  <p class="preview-tag">Preview &middot; admins only</p>
+  <p class="preview-tag" id="preview-tag" hidden>Preview &middot; admins only</p>
 
   <!-- ===== Start screen ===== -->
   <section id="screen-start" class="screen active">
@@ -161,13 +161,22 @@
           <span class="title-script">Guess</span>
           <span class="title-block">CORNELL</span>
         </h1>
-        <p class="edition">New Year's Edition &middot; back to <b id="count-year">2026</b></p>
-        <p class="tagline">Before we ring in 2027, a trip through Cornell's past. Every photo is real, some more than 120 years old. Guess where on campus each was taken, and what year.</p>
+        <p class="edition">New Year's Edition</p>
+        <p class="puzzle-no" id="puzzle-no"></p>
+        <p class="tagline">As 2026 turns into 2027, a trip through Cornell's past. Every photo is real, some more than 120 years old. Guess where on campus each was taken, and what year.</p>
         <ul class="rules">
           <li><strong id="rule-rounds">8</strong> old photos</li>
           <li><strong>5,000</strong> for the place</li>
           <li><strong>5,000</strong> for the year</li>
         </ul>
+        <label class="name-field" id="name-field" hidden>
+          <span>Your name</span>
+          <input id="player-name" type="text" maxlength="24" autocomplete="nickname" spellcheck="false" placeholder="for the leaderboard">
+        </label>
+        <div id="played-today" class="played-today" hidden>
+          <p>You scored <strong id="played-score">0</strong> today<span id="played-rank"></span></p>
+          <p class="next-in"><span class="next-label"></span> <span class="next-in-value">…</span></p>
+        </div>
         <button id="btn-start" class="btn vintage" disabled>Loading…</button>
         <p id="start-error" class="error" hidden></p>
       </div>
@@ -298,6 +307,7 @@
         <input id="year" type="range" min="1865" max="2026" step="1" value="1945" aria-label="Year">
         <div class="year-ticks"><span>1865</span><span>1900</span><span>1950</span><span>2000</span><span>2026</span></div>
       </div>
+      <p id="guess-error" class="guess-error" role="alert" hidden></p>
       <button id="btn-guess" class="btn primary" disabled>Place a pin and pick a year</button>
     </div>
   </section>
@@ -336,7 +346,7 @@
         <span class="verdict-word">JAN 1</span>
         <span class="verdict-bottom">&#9733; 2027 &#9733;</span>
       </div>
-      <p class="kicker">&#10022; New Year's Edition &#10022;</p>
+      <p class="kicker" id="summary-kicker">&#10022; New Year's Edition &#10022;</p>
       <h2>Final score</h2>
       <p class="summary-total"><span id="summary-total">0</span><small> / <span id="summary-max">80,000</span></small></p>
       <p class="new-year-note" id="summary-note"></p>
@@ -344,10 +354,16 @@
         <thead><tr><th>#</th><th>Photo</th><th>Year</th><th>Points</th></tr></thead>
         <tbody id="summary-rows"></tbody>
       </table>
+      <div class="mini-board" id="mini-board" hidden>
+        <h3>Today's leaderboard</h3>
+        <ol id="summary-board" class="board-list compact"></ol>
+        <p id="summary-rank" class="summary-rank"></p>
+      </div>
       <div class="summary-actions">
-        <button id="btn-again" class="btn vintage">Play again</button>
+        <button id="btn-again" class="btn vintage" hidden>Play again</button>
         <button id="btn-home" class="btn vintage ghost">Home</button>
       </div>
+      <p class="next-in" id="summary-next" hidden><span class="next-label"></span> <span class="next-in-value">…</span></p>
      </div>
     </div>
   </section>

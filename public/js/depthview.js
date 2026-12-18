@@ -96,9 +96,11 @@ export async function createDepthView(el, opts) {
   gl.uniform1f(u('focus'), focus);
 
   // View state: target follows the pointer/tilt; view eases towards it.
-  // Wide photos can also be panned sideways (pan.x), within what's off-screen.
+  // Photos wider or taller than the screen can also be panned (panX, panY),
+  // within what's off-screen.
   const target = { x: 0, y: 0 }, view = { x: 0, y: 0 };
-  let panX = 0.5, panTarget = 0.5, idle = 0, raf = 0, dragging = null;
+  let panX = 0.5, panTarget = 0.5, panY = 0.4, panTargetY = 0.4, // tall photos start a little above the middle
+    idle = 0, raf = 0, dragging = null;
   let scale = [1, 1];
 
   function resize() {
@@ -121,18 +123,20 @@ export async function createDepthView(el, opts) {
     view.x += (target.x - view.x) * 0.08;
     view.y += (target.y - view.y) * 0.08;
     panX += (panTarget - panX) * 0.12;
+    panY += (panTargetY - panY) * 0.12;
     resize();
-    const half = scale[0] / 2;
+    const half = scale[0] / 2, halfY = scale[1] / 2;
     const cx = half + (1 - 2 * half) * panX;
+    const cy = halfY + (1 - 2 * halfY) * panY;
     gl.uniform2f(u('view'), view.x, view.y);
     gl.uniform2f(u('scale'), scale[0], scale[1]);
-    gl.uniform2f(u('center'), cx, 0.5);
+    gl.uniform2f(u('center'), cx, cy);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 
   const clamp = (v, a = -1, b = 1) => Math.max(a, Math.min(b, v));
   canvas.addEventListener('pointerdown', (e) => {
-    dragging = { x: e.clientX, y: e.clientY, tx: target.x, ty: target.y, pan: panTarget };
+    dragging = { x: e.clientX, y: e.clientY, tx: target.x, ty: target.y, pan: panTarget, panY: panTargetY };
     canvas.setPointerCapture(e.pointerId); canvas.style.cursor = 'grabbing'; idle = 0;
   });
   canvas.addEventListener('pointermove', (e) => {
@@ -140,12 +144,12 @@ export async function createDepthView(el, opts) {
     const r = canvas.getBoundingClientRect();
     const dx = (e.clientX - dragging.x) / r.width, dy = (e.clientY - dragging.y) / r.height;
     // Dragging moves the view the way the hand goes; past the edge of the
-    // parallax it starts panning across a wide photo.
-    const tx = dragging.tx - dx * 2.4;
+    // parallax it starts panning across a photo bigger than the screen.
+    const tx = dragging.tx - dx * 2.4, ty = dragging.ty - dy * 2.4;
     target.x = clamp(tx);
-    target.y = clamp(dragging.ty - dy * 2.4);
-    const extra = scale[0] < 1 ? (tx - target.x) : 0;
-    panTarget = clamp(dragging.pan + extra * 0.25, 0, 1);
+    target.y = clamp(ty);
+    if (scale[0] < 1) panTarget = clamp(dragging.pan + (tx - target.x) * 0.6, 0, 1);
+    if (scale[1] < 1) panTargetY = clamp(dragging.panY + (ty - target.y) * 0.6, 0, 1);
   });
   const end = () => { dragging = null; canvas.style.cursor = 'grab'; idle = 0; };
   canvas.addEventListener('pointerup', end);

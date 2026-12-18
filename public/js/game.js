@@ -177,6 +177,8 @@ async function loadDaily() {
   }
 
   const d = state.daily;
+  // New Year's edition days replace the daily puzzle with their own page.
+  if (d.special === 'newyear') { location.replace('/newyear'); return; }
   state.rounds = d.rounds.map((r, i) => ({ id: `round-${i}`, image: r.image, startYaw: r.startYaw, startYawRange: r.startYawRange }));
   state.results = d.results.map(fromServer);
   state.promo = d.promo;

@@ -274,10 +274,11 @@
     <div class="card">
       <div class="row" style="justify-content:space-between">
         <h2 style="margin:0">New Year's edition <span class="tag">preview</span></h2>
-        <a class="btn ghost" href="/newyear" target="_blank" rel="noopener">Open it full size in a new tab</a>
+        <a class="btn ghost" id="ny-full" href="/newyear?preview=1" target="_blank" rel="noopener">Open it full size in a new tab</a>
       </div>
-      <p class="muted">Old photos of campus: players guess where each was taken and what year. Up to 5,000 points for the place (full within 40 m, half at 300 m) and 5,000 for the year (full within 1 year, half at 8 years off).</p>
+      <p class="muted">Old photos of campus: players guess where each was taken and what year. Up to 5,000 points for the place (full within 40 m, half at 300 m) and 5,000 for the year (full within 1 year, half at 8 years off). From Dec 28 to Jan 1 it replaces the daily puzzle, five photos a day, with the usual leaderboard.</p>
       <div class="row">
+        <label>Day <select id="ny-day"></select></label>
         <label>Start at round <select id="ny-round"></select></label>
         <button class="ghost" id="ny-show">Show</button>
         <button class="ghost" id="ny-intro">Back to the start screen</button>
@@ -291,7 +292,7 @@
       <h2>The rounds <span class="muted" id="ny-count" style="font-size:14px;font-weight:400"></span></h2>
       <div class="scroll">
         <table>
-          <thead><tr><th>#</th><th>Photo</th><th>Place</th><th>Year</th><th>Fun fact</th><th></th></tr></thead>
+          <thead><tr><th>Day</th><th>Photo</th><th>Place</th><th>Year</th><th>Fun fact</th><th></th></tr></thead>
           <tbody id="ny-rows"></tbody>
         </table>
       </div>
@@ -460,33 +461,57 @@ async function start() {
 
 // ---------- New Year's edition ----------
 
+// The five days start Dec 28 (see api/_lib/newyear.js).
+const NY_DATES = ['Mon, Dec 28', 'Tue, Dec 29', 'Wed, Dec 30', 'Thu, Dec 31', 'Fri, Jan 1'];
+let nyRounds = [];
+let nyWantDay = null; // a day picked from the Daily puzzles list
+
 async function loadNewYear() {
-  const rounds = await api('GET', null, '?view=newyear');
-  $('ny-count').textContent = `${rounds.length} photos`;
-  $('ny-round').innerHTML = rounds.map((r, n) => `<option value="${n + 1}">${n + 1}. ${esc(r.name)}</option>`).join('');
-  $('ny-rows').innerHTML = rounds.map((r, n) => {
+  nyRounds = await api('GET', null, '?view=newyear');
+  $('ny-count').textContent = `${nyRounds.length} photos, 5 a day`;
+  if (!$('ny-day').options.length) {
+    $('ny-day').innerHTML = NY_DATES.map((d, k) => `<option value="${k + 1}">${k + 1}: ${d}</option>`).join('');
+    $('ny-day').onchange = () => { fillNyRounds(); showNewYear(); };
+  }
+  fillNyRounds();
+  const byDay = (d) => nyRounds.filter((r) => r.day === d);
+  $('ny-rows').innerHTML = [1, 2, 3, 4, 5].map((d) => byDay(d).map((r, n) => {
     const when = r.yearFrom === r.yearTo ? r.yearFrom : `${r.yearFrom}&ndash;${r.yearTo}`;
     const kind = r.kind === 'pano' ? `${r.haov === 360 ? '360°' : `${Math.round(r.haov)}°`} panorama` : '3D photo';
-    return `<tr>
-      <td>${n + 1}</td>
+    return `<tr${n === 0 ? ' style="border-top:2px solid var(--muted)"' : ''}>
+      <td style="white-space:nowrap">${n === 0 ? `<strong>${NY_DATES[d - 1]}</strong><br>` : ''}<span class="muted">${n + 1}</span></td>
       <td><img src="/photos/${esc(r.image)}" alt="" loading="lazy" style="width:140px;height:70px;object-fit:cover;border-radius:6px;display:block"></td>
       <td><strong>${esc(r.name)}</strong><div class="muted">${kind}</div></td>
       <td>${when}</td>
       <td style="min-width:260px">${esc(r.funFact)}<div class="muted" style="margin-top:4px">${esc(r.credit)}${r.source ? ` <a href="${esc(r.source)}" target="_blank" rel="noopener">Source</a>` : ''}</div></td>
-      <td style="white-space:nowrap"><button class="ghost small" data-ny-round="${n + 1}">Play this one</button></td>
+      <td style="white-space:nowrap"><button class="ghost small" data-ny-play="${d}:${n + 1}">Play this one</button></td>
     </tr>`;
-  }).join('');
-  $('ny-rows').querySelectorAll('[data-ny-round]').forEach((b) => {
-    b.onclick = () => { $('ny-round').value = b.dataset.nyRound; showNewYear(b.dataset.nyRound); $('ny-desktop').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+  }).join('')).join('');
+  $('ny-rows').querySelectorAll('[data-ny-play]').forEach((b) => {
+    b.onclick = () => {
+      const [d, n] = b.dataset.nyPlay.split(':');
+      $('ny-day').value = d; fillNyRounds(); $('ny-round').value = n;
+      showNewYear(n);
+      $('ny-desktop').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
   });
   fitFrames();
-  if (!$('ny-desktop').src) showNewYear();
+  if (nyWantDay) { $('ny-day').value = nyWantDay; nyWantDay = null; fillNyRounds(); showNewYear(); }
+  else if (!$('ny-desktop').src) showNewYear();
 }
 
+function fillNyRounds() {
+  const day = Number($('ny-day').value) || 1;
+  $('ny-round').innerHTML = nyRounds.filter((r) => r.day === day)
+    .map((r, n) => `<option value="${n + 1}">${n + 1}. ${esc(r.name)}</option>`).join('');
+}
+
+// Always ?preview: an admin's test plays are never saved, even on the real days.
 function showNewYear(round) {
-  const url = round ? `/newyear?round=${round}` : '/newyear';
+  const url = `/newyear?preview=1&day=${$('ny-day').value || 1}${round ? `&round=${round}` : ''}`;
   $('ny-desktop').src = url;
   $('ny-phone').src = url;
+  $('ny-full').href = `/newyear?preview=1&day=${$('ny-day').value || 1}`;
 }
 $('ny-show').onclick = () => showNewYear($('ny-round').value);
 $('ny-intro').onclick = () => showNewYear();
@@ -752,6 +777,16 @@ function renderDays() {
     const past = d.date < P.today;
     const isToday = d.date === P.today;
     const names = d.ids ? d.ids.map((id) => spotById(id)?.name || `(missing spot ${id})`) : null;
+    if (d.newYearDay) {
+      return `<div class="day${isToday ? ' today' : ''}">
+      <h3><span>${fmtDate(d.date)}${isToday ? ' · today' : ''}</span><span class="muted">#${d.number}</span></h3>
+      <p><strong>New Year's edition, day ${d.newYearDay} of 5</strong></p>
+      <p class="muted">Five old photos instead of the usual puzzle. See them in Special Editions.</p>
+      <div class="row" style="justify-content:space-between">
+        <span class="muted">${d.players ? `${d.players} finished` : ''}</span>
+        <button class="small ghost" data-ny-day="${d.newYearDay}">Preview</button>
+      </div></div>`;
+    }
     return `<div class="day${isToday ? ' today' : ''}">
       <h3><span>${fmtDate(d.date)}${isToday ? ' · today' : ''}</span><span class="muted">#${d.number}</span></h3>
       ${names ? `<ol>${names.map((n, i) => `<li>${esc(n)}${d.starts?.[d.ids[i]] ? ` <span class="muted">(${esc(startText(d.starts[d.ids[i]], true))})</span>` : ''}</li>`).join('')}</ol>` : `<p class="muted">${past ? 'No puzzle stored.' : 'Not set: will be picked automatically.'}</p>`}
@@ -761,6 +796,14 @@ function renderDays() {
       </div></div>`;
   }).join('');
 }
+
+$('days').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-ny-day]');
+  if (!b) return;
+  nyWantDay = b.dataset.nyDay; // shown once the Special Editions tab has loaded
+  sub = 'newyear';
+  switchTab('special');
+});
 
 function addDays(date, n) {
   const d = new Date(`${date}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10);

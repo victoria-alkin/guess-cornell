@@ -64,6 +64,8 @@ def clean(src, entry):
 
 def main():
     sources = json.loads(SOURCES.read_text(encoding="utf8"))
+    # Each entry has a day (1-5); rounds keep their file order within a day.
+    sources = sorted(sources, key=lambda e: e["day"])
     rounds = []
     for entry in sources:
         raw = next(iter(sorted(RAW.glob(entry["raw"] + ".*"))), None)
@@ -80,7 +82,7 @@ def main():
         size = Image.open(photo).size
         out = {
             "id": digest, "name": entry["name"], "lat": entry["lat"], "lng": entry["lng"],
-            "image": photo.name, "kind": entry["kind"],
+            "day": entry["day"], "image": photo.name, "kind": entry["kind"],
             "yearFrom": entry["yearFrom"], "yearTo": entry.get("yearTo", entry["yearFrom"]),
             "funFact": entry.get("funFact"), "credit": entry["credit"], "source": entry["source"],
         }
