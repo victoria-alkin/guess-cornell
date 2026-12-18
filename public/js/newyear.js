@@ -124,13 +124,14 @@ function hideLookHint() {
 }
 $('pano').addEventListener('pointerdown', hideLookHint);
 
-// ---------- The photo: a partial panorama, or a flat photo with depth ----------
+// ---------- The photo: a panorama, or a flat photo to drag around (or, rarely, a 3D one) ----------
 
 let panoFit = null; // the current panorama's widest zoom, for window resizes
+let panoFlat = false; // a flat photo shown as a panorama (it zooms in further)
 addEventListener('resize', () => {
   if (!viewer || !panoFit) return;
   const w = panoFit();
-  viewer.setHfovBounds([Math.min(30, w), w]);
+  viewer.setHfovBounds([Math.min(panoFlat ? w / 3 : 30, w), w]);
   if (viewer.getHfov() > w) viewer.setHfov(w, false);
 });
 
@@ -148,25 +149,31 @@ function showPhoto(r, token) {
   showLoader();
   const src = `/photos/${r.image}`;
   const ready = (sub) => { if (token !== roundToken) return; hideLoader(); showLookHint(sub); };
-  if (r.kind === 'pano') {
-    // These panoramas are short (about 40° tall), so the widest zoom is the one
-    // whose height just fits the photo. Pitch and yaw stop at its edges.
+  if (r.haov) {
+    // Panoramas, and flat photos shown the same way. The widest zoom is the one
+    // that fills the screen with no empty edges (so the photo's height fits a
+    // short panorama, and the screen never sees past a flat photo's sides).
+    // Pitch and yaw stop at its edges. Flat photos start a bit closer, so
+    // there's room to drag both ways.
+    const flat = r.kind !== 'pano';
     const fit = () => {
       const el = $('pano'), aspect = el.clientWidth / Math.max(1, el.clientHeight);
       const rad = Math.PI / 180;
-      return Math.min(110, 2 * Math.atan(Math.tan((r.vaov / 2) * rad) * aspect) / rad);
+      return Math.min(110, r.haov, 2 * Math.atan(Math.tan((r.vaov / 2) * rad) * aspect) / rad);
     };
     const widest = fit();
     viewer = pannellum.viewer('pano', {
       type: 'equirectangular', panorama: src, autoLoad: true, showControls: false,
       haov: r.haov, vaov: r.vaov, vOffset: 0,
-      hfov: widest, minHfov: Math.min(30, widest), maxHfov: widest,
+      hfov: flat ? widest * 0.8 : widest, minHfov: Math.min(flat ? widest / 3 : 30, widest), maxHfov: widest,
       minPitch: -r.vaov / 2, maxPitch: r.vaov / 2,
       ...(r.haov < 360 ? { minYaw: -r.haov / 2, maxYaw: r.haov / 2 } : {}),
       yaw: r.startYaw ?? 0, pitch: 0,
     });
     panoFit = fit;
-    viewer.on('load', () => ready(r.haov >= 360 ? "it's a full-circle panorama" : `it's a ${Math.round(r.haov)}° panorama`));
+    panoFlat = flat;
+    viewer.on('load', () => ready(flat ? 'the photo is bigger than your screen'
+      : r.haov >= 360 ? "it's a full-circle panorama" : `it's a ${Math.round(r.haov)}° panorama`));
     viewer.on('error', () => { hideLoader(); });
   } else {
     createDepthView($('pano'), {

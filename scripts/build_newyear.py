@@ -3,7 +3,10 @@
 Reads scripts/newyear_sources.json (one entry per photo: where it came from,
 how to crop it, text to paint out, the answer) and writes:
   panos/<hash>.jpg             the cleaned photo
-  panos/<hash>.depth.png       its depth map (flat photos only, for the 3D effect)
+  panos/<hash>.depth.png       its depth map (only for photos with "view": "3d")
+
+Flat photos are shown like a small panorama by default: the viewer starts zoomed
+in and you drag around them. FLAT_FOV is how many degrees their longer side spans.
   data/newyear.json            the rounds, with answers (server-only)
 
 Raw downloads live in assets/newyear/raw/ (git-ignored). Run with the depth
@@ -28,7 +31,8 @@ SOURCES = ROOT / "scripts" / "newyear_sources.json"
 DATA = ROOT / "data" / "newyear.json"
 Image.MAX_IMAGE_PIXELS = None
 
-MAX_W = {"pano": 8000, "photo": 2400}
+MAX_W = {"pano": 8000, "photo": 4000, "3d": 2400}
+FLAT_FOV = 55
 QUALITY = 85
 
 
@@ -56,7 +60,7 @@ def clean(src, entry):
         img = img.crop(frac_box(entry["crop"], w, h))
     if entry.get("grayscale"):
         img = img.convert("L").convert("RGB")
-    max_w = MAX_W[entry["kind"]]
+    max_w = MAX_W["3d" if entry.get("view") == "3d" else entry["kind"]]
     if img.width > max_w:
         img = img.resize((max_w, round(img.height * max_w / img.width)), Image.LANCZOS)
     return img
@@ -72,7 +76,10 @@ def main():
         if not raw:
             print(f"!! {entry['name']}: no raw file for {entry['raw']} in {RAW}")
             continue
-        recipe = json.dumps({k: entry.get(k) for k in ("crop", "paint", "grayscale", "kind")}, sort_keys=True)
+        parts = {k: entry.get(k) for k in ("crop", "paint", "grayscale", "kind")}
+        if entry["kind"] == "photo" and entry.get("view") != "3d":
+            parts["w"] = MAX_W["photo"]  # flat photos are now bigger, for zooming in
+        recipe = json.dumps(parts, sort_keys=True)
         digest = hashlib.sha256((raw.name + "|" + recipe + f"|{QUALITY}").encode()).hexdigest()[:16]
         photo = OUT / f"{digest}.jpg"
         img = None
@@ -91,6 +98,10 @@ def main():
             out["vaov"] = round(entry["haov"] * size[1] / size[0], 2)
             if "startYaw" in entry:
                 out["startYaw"] = entry["startYaw"]
+        elif entry.get("view") != "3d":
+            long_side = max(size)
+            out["haov"] = round(FLAT_FOV * size[0] / long_side, 2)
+            out["vaov"] = round(FLAT_FOV * size[1] / long_side, 2)
         else:
             depth = OUT / f"{digest}.depth.png"
             if not depth.exists():
